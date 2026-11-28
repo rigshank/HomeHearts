@@ -1,6 +1,6 @@
 # HomeHearts — Eight-Issue Verification
 
-Date: 2026-11-28  
+Date: 2026-11-28
 Scope: eight open, unassigned GitHub issues selected from `rigshank/HomeHearts`
 
 ## Issue acceptance review
