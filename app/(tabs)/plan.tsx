@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, HText, ProgressBar, Reveal, Screen, SectionHeading } from '../../src/components/ui';
-import { colors, radii, spacing } from '../../src/design/tokens';
+import { colors, spacing } from '../../src/design/tokens';
 import { useCatalogStore } from '../../src/state/useCatalogStore';
 import { getPlanProgressLabel, reconcileDocumentTasks } from '../../src/domain/planning';
 import { useHomeHeartsStore } from '../../src/state/useHomeHeartsStore';

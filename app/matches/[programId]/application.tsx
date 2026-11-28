@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { File } from 'expo-file-system';
 import { Button, Card, FloatingBack, HText, Pill, Reveal, Screen, SectionHeading } from '../../../src/components/ui';
-import { colors, radii, spacing } from '../../../src/design/tokens';
+import { colors, spacing } from '../../../src/design/tokens';
 import { useCatalogStore } from '../../../src/state/useCatalogStore';
 import { DOCUMENT_HINTS, DOCUMENT_LABELS, DocumentKind, DocumentRecord } from '../../../src/domain/types';
 import { pickAndStageDocument, removeStagedDocument } from '../../../src/data/uploadRepository';
