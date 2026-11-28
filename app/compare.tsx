@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Card, Field, FloatingBack, HText, OptionButton, Pill, Reveal, Screen, SectionHeading } from '../src/components/ui';
 import { colors, spacing } from '../src/design/tokens';
 import { calculateComparison, formatCurrency } from '../src/domain/cost';
+import { parseMoneyInput } from '../src/domain/validation';
 import { useHomeHeartsStore } from '../src/state/useHomeHeartsStore';
 import { MetricTile, VisualMark } from '../src/components/visuals';
 import { RentBenchmarkCard } from '../src/components/rentBenchmark';
@@ -12,11 +13,20 @@ import { RentBenchmarkCard } from '../src/components/rentBenchmark';
 export default function CompareScreen() {
   const router = useRouter();
   const comparison = useHomeHeartsStore((state) => state.comparison);
+  const comparisonIsExample = useHomeHeartsStore((state) => state.comparisonIsExample);
   const setComparison = useHomeHeartsStore((state) => state.setComparison);
   const intakeZip = useHomeHeartsStore((state) => state.intake.zipCode);
-  const [drafts, setDrafts] = useState({ stay: String(comparison.monthlyStayCents / 100), afterIncrease: String(comparison.monthlyStayAfterIncreaseCents / 100), upfront: String(comparison.movingUpfrontCents / 100), movingMonthly: String(comparison.movingMonthlyCents / 100) });
-  const updateDraft = (key: keyof typeof drafts, value: string) => setDrafts((current) => ({ ...current, [key]: value }));
-  const commit = (key: keyof typeof drafts) => { const centsKey = { stay: 'monthlyStayCents', afterIncrease: 'monthlyStayAfterIncreaseCents', upfront: 'movingUpfrontCents', movingMonthly: 'movingMonthlyCents' }[key] as keyof typeof comparison; setComparison({ [centsKey]: parseMoney(drafts[key]) }); };
+  const [drafts, setDrafts] = useState({ stay: formatDraft(comparison.monthlyStayCents), afterIncrease: formatDraft(comparison.monthlyStayAfterIncreaseCents), upfront: formatDraft(comparison.movingUpfrontCents), movingMonthly: formatDraft(comparison.movingMonthlyCents) });
+  const [errors, setErrors] = useState<Partial<Record<keyof typeof drafts, string>>>({});
+  const updateDraft = (key: keyof typeof drafts, value: string) => { setDrafts((current) => ({ ...current, [key]: value })); setErrors((current) => ({ ...current, [key]: undefined })); };
+  const commit = (key: keyof typeof drafts) => {
+    const parsed = parseMoneyInput(drafts[key]);
+    if (parsed.cents == null) { setErrors((current) => ({ ...current, [key]: parsed.error })); return; }
+    const centsKey = { stay: 'monthlyStayCents', afterIncrease: 'monthlyStayAfterIncreaseCents', upfront: 'movingUpfrontCents', movingMonthly: 'movingMonthlyCents' }[key] as keyof typeof comparison;
+    setDrafts((current) => ({ ...current, [key]: parsed.normalized }));
+    setErrors((current) => ({ ...current, [key]: undefined }));
+    setComparison({ [centsKey]: parsed.cents });
+  };
   const applyBenchmark = (cents: number) => { updateDraft('movingMonthly', String(cents / 100)); setComparison({ movingMonthlyCents: cents }); };
   const result = calculateComparison(comparison);
   return <Screen>
@@ -44,12 +54,13 @@ export default function CompareScreen() {
       </View>
     </Reveal>
     <Reveal index={2}>
-      <Card style={styles.inputCard}>
+        <Card style={styles.inputCard}>
         <SectionHeading eyebrow="YOUR NUMBERS" title="What should we compare?" />
-        <Field label="Rent now" keyboardType="decimal-pad" value={drafts.stay} onChangeText={(value) => updateDraft('stay', value)} onBlur={() => commit('stay')} />
-        <Field label="Rent after increase" helper="Use the new rent from your notice." keyboardType="decimal-pad" value={drafts.afterIncrease} onChangeText={(value) => updateDraft('afterIncrease', value)} onBlur={() => commit('afterIncrease')} />
-        <Field label="Upfront moving cost" helper="Deposit, movers, and fees." keyboardType="decimal-pad" value={drafts.upfront} onChangeText={(value) => updateDraft('upfront', value)} onBlur={() => commit('upfront')} />
-        <Field label="Monthly cost after move" helper="Not sure? Look up a typical rent in “Planning a move?” below." keyboardType="decimal-pad" value={drafts.movingMonthly} onChangeText={(value) => updateDraft('movingMonthly', value)} onBlur={() => commit('movingMonthly')} />
+        {comparisonIsExample && <View style={styles.exampleHint}><Ionicons name="sparkles-outline" size={16} color={colors.primary} /><HText variant="caption" color={colors.primaryDark}>Example numbers — replace these with yours.</HText></View>}
+        <Field label="Rent now · USD / month" keyboardType="decimal-pad" value={drafts.stay} error={errors.stay} onChangeText={(value) => updateDraft('stay', value)} onBlur={() => commit('stay')} />
+        <Field label="Rent after increase · USD / month" helper="Use the new rent from your notice." error={errors.afterIncrease} keyboardType="decimal-pad" value={drafts.afterIncrease} onChangeText={(value) => updateDraft('afterIncrease', value)} onBlur={() => commit('afterIncrease')} />
+        <Field label="Upfront moving cost · USD" helper="Deposit, movers, and fees. $0 is okay." error={errors.upfront} keyboardType="decimal-pad" value={drafts.upfront} onChangeText={(value) => updateDraft('upfront', value)} onBlur={() => commit('upfront')} />
+        <Field label="Monthly cost after move · USD / month" helper="Not sure? Look up a typical rent below." error={errors.movingMonthly} keyboardType="decimal-pad" value={drafts.movingMonthly} onChangeText={(value) => updateDraft('movingMonthly', value)} onBlur={() => commit('movingMonthly')} />
       </Card>
     </Reveal>
     <Reveal index={3}>
@@ -58,26 +69,25 @@ export default function CompareScreen() {
     <Reveal index={4}>
       <Card style={styles.resultCard}>
         <View style={styles.resultTop}>
-          <View>
+          <View style={styles.resultCopy}>
             <HText variant="caption" color={colors.muted}>AFTER {comparison.horizonMonths} MONTHS</HText>
-            <HText variant="title">{formatCurrency(result.stayTotalCents)}</HText>
-            <HText variant="caption" color={colors.muted}>if you stay</HText>
+            <HText variant="bodyStrong">{result.isReady ? verdictCopy(result) : 'Finish your inputs'}</HText>
+            {result.isReady && <HText variant="caption" color={colors.muted}>Stay {formatCurrency(result.stayTotalCents)} · move {formatCurrency(result.moveTotalCents)}</HText>}
           </View>
-          <Pill tone={result.moveTotalCents < result.stayTotalCents ? 'success' : 'coral'}>{result.moveTotalCents < result.stayTotalCents ? 'Move is lower' : 'Stay is lower'}</Pill>
+          <Pill tone={result.isReady ? result.verdict === 'equal' ? 'neutral' : 'success' : 'warning'}>{result.isReady ? result.verdict === 'equal' ? 'Same cost' : result.verdict === 'move_lower' ? 'Move is lower' : 'Stay is lower' : 'Check inputs'}</Pill>
         </View>
-        <MiniChart result={result} />
-        <View style={styles.metrics}>
-          <MetricTile icon="home-outline" label="Stay" value={formatCurrency(result.stayTotalCents)} />
-          <MetricTile icon="navigate-outline" label="Move" value={formatCurrency(result.moveTotalCents)} tone="coral" />
+        {result.isReady && <><MiniChart result={result} /><View style={styles.metrics}>
+          <MetricTile icon="home-outline" label="Stay total" value={formatCurrency(result.stayTotalCents)} />
+          <MetricTile icon="navigate-outline" label="Move total" value={formatCurrency(result.moveTotalCents)} tone="coral" />
           <MetricTile icon="time-outline" label="Break-even" value={result.breakEvenMonth ? `Month ${result.breakEvenMonth}` : 'Not in range'} tone="neutral" />
-        </View>
+        </View></>}
         {result.warnings.map((warning) => <View style={styles.warning} key={warning}><Ionicons name="information-circle-outline" size={16} color={colors.warning} /><HText variant="caption" color={colors.warning}>{warning}</HText></View>)}
       </Card>
     </Reveal>
     <SectionHeading eyebrow="NEXT STEP" title="Get support" />
     <Reveal index={4}>
       <View style={styles.nextGrid}>
-        <Card tone="purple" style={styles.nextCard} pressableStyle={styles.nextCardPressable} onPress={() => { const increase = comparison.monthlyStayAfterIncreaseCents - comparison.monthlyStayCents; useHomeHeartsStore.getState().setIntake({ issue: 'rent_increase', rentIncreaseCents: increase > 0 ? increase : undefined }); router.push('/intake'); }}>
+        <Card tone="purple" style={styles.nextCard} pressableStyle={styles.nextCardPressable} onPress={() => { const increase = (comparison.monthlyStayAfterIncreaseCents ?? 0) - (comparison.monthlyStayCents ?? 0); useHomeHeartsStore.getState().setIntake({ issue: 'rent_increase', rentIncreaseCents: increase > 0 ? increase : undefined }); router.push('/intake'); }}>
           <Ionicons accessible={false} aria-hidden name="home-outline" size={22} color={colors.primary} />
           <HText variant="bodyStrong">Help to stay</HText>
           <HText variant="caption" color={colors.muted}>Rent, utility, or legal help.</HText>
@@ -92,7 +102,14 @@ export default function CompareScreen() {
   </Screen>;
 }
 
-function parseMoney(value: string) { const parsed = Number(value.replace(/[^0-9.]/g, '')); return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed * 100)) : 0; }
+function formatDraft(value: number | null) { return value == null ? '' : String(value / 100); }
+
+function verdictCopy(result: ReturnType<typeof calculateComparison>) {
+  const difference = Math.abs(result.stayTotalCents - result.moveTotalCents);
+  if (result.verdict === 'equal') return 'Both options cost the same';
+  if (result.verdict === 'move_lower') return `Moving costs ${formatCurrency(difference)} less`;
+  return `Staying costs ${formatCurrency(difference)} less`;
+}
 
 function MiniChart({ result }: { result: ReturnType<typeof calculateComparison> }) {
   const points = result.points.length > 3 ? [result.points[0], result.points[Math.floor(result.points.length / 2) - 1], result.points[result.points.length - 1]] : result.points;
@@ -111,7 +128,9 @@ const styles = StyleSheet.create({
   horizonOption: { width: '48%', minWidth: 0, flexGrow: 0, flexShrink: 1, marginBottom: 0, padding: spacing.sm },
   inputCard: { gap: spacing.xs, marginBottom: spacing.lg },
   resultCard: { marginBottom: spacing.xxl, gap: spacing.md },
-  resultTop: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
+  resultTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm },
+  resultCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
+  exampleHint: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: spacing.sm, backgroundColor: colors.primarySoft, borderRadius: 12, marginBottom: spacing.sm },
   metrics: { flexDirection: 'row', gap: spacing.xs },
   chart: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md },
   chartLegend: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.sm },

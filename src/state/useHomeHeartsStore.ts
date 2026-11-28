@@ -6,6 +6,7 @@ import { ComparisonInput, DocumentKind, DocumentRecord, IntakeProfile, PlanTask 
 type StoreState = {
   intake: IntakeProfile;
   comparison: ComparisonInput;
+  comparisonIsExample: boolean;
   selectedProgramId: string | null;
   savedPlanProgramId: string | null;
   documents: Partial<Record<DocumentKind, DocumentRecord>>;
@@ -29,12 +30,13 @@ const defaultComparison: ComparisonInput = { monthlyStayCents: 145000, monthlySt
 export const useHomeHeartsStore = create<StoreState>()(persist((set) => ({
   intake: defaultIntake,
   comparison: defaultComparison,
+  comparisonIsExample: true,
   selectedProgramId: null,
   savedPlanProgramId: null,
   documents: {},
   planTasks: [],
   setIntake: (patch) => set((state) => ({ intake: { ...state.intake, ...patch } })),
-  setComparison: (patch) => set((state) => ({ comparison: { ...state.comparison, ...patch } })),
+  setComparison: (patch) => set((state) => ({ comparison: { ...state.comparison, ...patch }, comparisonIsExample: false })),
   setSelectedProgram: (programId) => set({ selectedProgramId: programId }),
   setSavedPlanProgram: (savedPlanProgramId) => set({ savedPlanProgramId }),
   upsertDocument: (record) => set((state) => ({ documents: { ...state.documents, [record.kind]: record } })),
@@ -43,6 +45,6 @@ export const useHomeHeartsStore = create<StoreState>()(persist((set) => ({
   toggleTask: (taskId) => set((state) => ({ planTasks: state.planTasks.map((task) => task.id === taskId ? { ...task, status: task.status === 'done' ? 'todo' : 'done' } : task) })),
   skipTask: (taskId) => set((state) => ({ planTasks: state.planTasks.map((task) => task.id === taskId ? { ...task, status: 'skipped' } : task) })),
   rescheduleTask: (taskId) => set((state) => ({ planTasks: state.planTasks.map((task) => task.id === taskId ? { ...task, dueLabel: task.dueLabel === 'Today' ? 'Tomorrow' : task.dueLabel === 'Tomorrow' ? 'This week' : 'Next week' } : task) })),
-  resetProgress: () => set({ intake: defaultIntake, comparison: defaultComparison, selectedProgramId: null, savedPlanProgramId: null, documents: {}, planTasks: [] }),
-}), { name: 'homehearts-progress-v1', storage: createJSONStorage(() => AsyncStorage), partialize: (state) => ({ intake: state.intake, comparison: state.comparison, selectedProgramId: state.selectedProgramId, savedPlanProgramId: state.savedPlanProgramId, documents: Object.fromEntries(Object.entries(state.documents).map(([key, record]) => [key, record?.storageMode === 'supabase_private' ? record : { ...record, state: 'missing', localUri: undefined } ])), planTasks: state.planTasks }) }));
+  resetProgress: () => set({ intake: defaultIntake, comparison: defaultComparison, comparisonIsExample: true, selectedProgramId: null, savedPlanProgramId: null, documents: {}, planTasks: [] }),
+}), { name: 'homehearts-progress-v1', storage: createJSONStorage(() => AsyncStorage), partialize: (state) => ({ intake: state.intake, comparison: state.comparison, comparisonIsExample: state.comparisonIsExample, selectedProgramId: state.selectedProgramId, savedPlanProgramId: state.savedPlanProgramId, documents: Object.fromEntries(Object.entries(state.documents).map(([key, record]) => [key, record?.storageMode === 'supabase_private' ? record : { ...record, state: 'missing', localUri: undefined } ])), planTasks: state.planTasks }) }));
 
