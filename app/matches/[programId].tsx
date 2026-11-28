@@ -10,6 +10,7 @@ import { getMatchResults, getProgramAvailability } from '../../src/domain/matchi
 import { DOCUMENT_LABELS, Program } from '../../src/domain/types';
 import { useCatalogStore } from '../../src/state/useCatalogStore';
 import { useHomeHeartsStore } from '../../src/state/useHomeHeartsStore';
+import { RecoveryState } from '../../src/components/recoveryState';
 
 const SERVICE_LABELS: Record<Program['kind'], string> = {
   direct: 'Direct service',
@@ -25,10 +26,7 @@ export default function ProgramDetailScreen() {
   const allPrograms = useCatalogStore((state) => state.allPrograms);
   const national211 = useCatalogStore((state) => state.national211);
   const program = allPrograms.find((item) => item.id === programId);
-  if (!program) {
-    return <Screen><FloatingBack /><HText variant="title">This program is unavailable.</HText>
-      <Button onPress={() => router.replace('/matches')}>Back to matches</Button></Screen>;
-  }
+  if (!program) return <RecoveryState title="This program is unavailable" detail="The provider list may have changed. Return to matches and choose another starting point." actionLabel="Back to matches" onRetry={() => router.replace('/matches')} />;
   const now = new Date();
   const availability = getProgramAvailability(program, now);
   const { actionable, later } = getMatchResults([program], intake, now, national211);

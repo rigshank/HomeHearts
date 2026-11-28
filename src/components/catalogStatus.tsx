@@ -12,9 +12,9 @@ export function formatCatalogDate(date: string) {
 }
 
 export function describeCatalogSource(source: CatalogSource, failed: boolean) {
-  if (source === 'remote') return { icon: 'cloud-done-outline' as const, title: 'Provider list up to date', detail: 'Synced from the HomeHearts catalog on GitHub.' };
-  if (source === 'cache') return { icon: 'cloud-offline-outline' as const, title: 'Showing your saved provider list', detail: failed ? 'Couldn’t reach GitHub, so this is the last copy that downloaded.' : 'Checking GitHub for a newer copy.' };
-  return { icon: 'phone-portrait-outline' as const, title: 'Showing the built-in provider list', detail: failed ? 'Couldn’t reach GitHub, so this is the copy that came with the app.' : 'Checking GitHub for a newer copy.' };
+  if (source === 'remote') return { icon: 'cloud-done-outline' as const, title: 'Provider list is current', detail: 'Latest verified provider details are loaded.' };
+  if (source === 'cache') return { icon: 'cloud-offline-outline' as const, title: 'Using your saved provider list', detail: failed ? 'Couldn’t refresh. Confirm current intake before calling.' : 'Checking for a newer provider list.' };
+  return { icon: 'phone-portrait-outline' as const, title: 'Using the built-in provider list', detail: failed ? 'Couldn’t refresh. These leads are still available to browse.' : 'Checking for a newer provider list.' };
 }
 
 export function CatalogStatus() {

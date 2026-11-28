@@ -97,7 +97,7 @@ export default function LandingExperience() {
         <HText variant="micro" color="#F0E9FF" style={styles.landingEyebrow}>A CALMER WAY FORWARD</HText>
       </View>
       <Animated.View style={[styles.promptWrap, { bottom: Math.max(insets.bottom + spacing.xl, 34), opacity: promptOpacity, transform: [{ translateY: chevronY }] }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Enter HomeHearts home" onPress={enterHome} hitSlop={12} style={styles.promptButton}><Ionicons name="chevron-up" size={28} color={colors.white} /><HText variant="caption" color={colors.white}>Swipe up</HText></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open HomeHearts home" onPress={enterHome} hitSlop={12} style={styles.promptButton}><Ionicons name="chevron-up" size={28} color={colors.white} /><HText variant="caption" color={colors.white}>Open Home</HText><HText variant="micro" color="#F0E9FF">Swipe up or tap</HText></Pressable>
       </Animated.View>
     </Animated.View>
     <Animated.View pointerEvents="none" style={[styles.homeSheet, { transform: [{ translateY: sheetTranslate }], borderTopLeftRadius: sheetRadius, borderTopRightRadius: sheetRadius }]}>

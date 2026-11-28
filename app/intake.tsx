@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button, Field, FloatingBack, HText, IssueTile, OptionButton, ProgressBar, Reveal, Screen } from '../src/components/ui';
 import { colors, spacing } from '../src/design/tokens';
@@ -37,9 +37,10 @@ export default function IntakeScreen() {
   const { width } = useWindowDimensions();
   const intake = useHomeHeartsStore((state) => state.intake);
   const setIntake = useHomeHeartsStore((state) => state.setIntake);
-  const { location } = useLocalSearchParams<{ location?: string }>();
-  const [step, setStep] = useState(location === '1' ? 2 : 0);
+  const { location, urgent } = useLocalSearchParams<{ location?: string; urgent?: string }>();
+  const [step, setStep] = useState(location === '1' || urgent === '1' ? 2 : 0);
   const [rentError, setRentError] = useState<string | undefined>();
+  useEffect(() => { if (urgent === '1') setIntake({ issue: 'shelter', urgency: 'today' }); }, [urgent, setIntake]);
   const programs = useCatalogStore((state) => state.programs);
   const questions = getLocationQuestions(programs, intake);
   const needsCounty = questions.counties.length > 0;

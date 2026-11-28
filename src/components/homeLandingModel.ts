@@ -1,5 +1,5 @@
 export type LandingFeatureId = 'help' | 'compare' | 'call';
-export type LandingRoute = '/intake' | '/compare' | '/plan';
+export type LandingRoute = '/intake' | '/intake?urgent=1' | '/compare' | '/plan';
 export type LandingFeatureTone = 'purple' | 'coral' | 'success';
 export type LandingFeatureIcon = 'heart-outline' | 'analytics-outline' | 'call-outline';
 export type LandingActionLayout = 'stacked' | 'split';
@@ -44,4 +44,8 @@ export function getLandingRoute(featureId: LandingFeatureId, hasPlan: boolean): 
   if (featureId === 'help') return '/intake';
   if (featureId === 'compare') return '/compare';
   return '/plan';
+}
+
+export function getUrgentLandingRoute(): LandingRoute {
+  return '/intake?urgent=1';
 }

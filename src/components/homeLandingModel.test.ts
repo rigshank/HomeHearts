@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getLandingActionLayout, getLandingFeature, getLandingOptionCopy, getLandingRoute, LANDING_FEATURES } from './homeLandingModel';
+import { getLandingActionLayout, getLandingFeature, getLandingOptionCopy, getLandingRoute, getUrgentLandingRoute, LANDING_FEATURES } from './homeLandingModel';
 
 describe('HomeHearts landing feature model', () => {
   it('keeps the landing features in help, compare, call order', () => {
@@ -31,5 +31,9 @@ describe('HomeHearts landing feature model', () => {
     expect(getLandingRoute('compare', false)).toBe('/compare');
     expect(getLandingRoute('call', false)).toBe('/plan');
     expect(getLandingRoute('call', true)).toBe('/plan');
+  });
+
+  it('provides a direct urgent-help route that preselects safe-place intake', () => {
+    expect(getUrgentLandingRoute()).toBe('/intake?urgent=1');
   });
 });
