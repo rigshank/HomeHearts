@@ -1,5 +1,14 @@
 import { ComparisonInput, ComparisonResult } from './types';
 
+export function getRentIncreaseCents(currentCents: number | null, afterIncreaseCents: number | null): number | undefined {
+  if (currentCents == null || afterIncreaseCents == null || afterIncreaseCents <= currentCents) return undefined;
+  return afterIncreaseCents - currentCents;
+}
+
+export function getBreakEvenLabel(month: number | null): string {
+  return month == null ? 'Not in range' : `By month ${month}`;
+}
+
 export function formatCurrency(cents: number): string {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(cents / 100);
 }
@@ -23,6 +32,6 @@ export function calculateComparison(input: ComparisonInput): ComparisonResult {
   const isReady = warnings.length === 0;
   const breakEven = isReady ? points.find((point) => point.moveCents <= point.stayCents)?.month ?? null : null;
   const verdict = !isReady ? 'not_in_range' : stayTotalCents < moveTotalCents ? 'stay_lower' : moveTotalCents < stayTotalCents ? 'move_lower' : 'equal';
-  return { horizonMonths: input.horizonMonths, stayTotalCents, moveTotalCents, breakEvenMonth: breakEven, verdict, isReady, points, warnings };
+  return { horizonMonths: input.horizonMonths, stayTotalCents, moveTotalCents, breakEvenMonth: breakEven, verdict, isReady, timingAssumption: 'Assumes the new rent starts immediately.', points, warnings };
 }
 

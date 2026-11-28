@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateComparison } from './cost';
+import { calculateComparison, getBreakEvenLabel, getRentIncreaseCents } from './cost';
 
 describe('calculateComparison', () => {
   it('uses one model for a 12-month staying-versus-moving comparison', () => {
@@ -9,6 +9,7 @@ describe('calculateComparison', () => {
     expect(result.points).toHaveLength(12);
     expect(result.breakEvenMonth).toBeNull();
     expect(result.verdict).toBe('stay_lower');
+    expect(result.timingAssumption).toBe('Assumes the new rent starts immediately.');
   });
 
   it('warns when the moving inputs are incomplete', () => {
@@ -28,6 +29,36 @@ describe('calculateComparison', () => {
     const result = calculateComparison({ monthlyStayCents: 145000, monthlyStayAfterIncreaseCents: 16000, movingUpfrontCents: 320000, movingMonthlyCents: 135000, horizonMonths: 12 });
     expect(result.warnings).toContain('The after-increase rent is below the current rent; check your inputs.');
     expect(result.verdict).toBe('not_in_range');
+  });
+
+  it('uses the increased rent for every month in the selected period', () => {
+    const result = calculateComparison({ monthlyStayCents: 145000, monthlyStayAfterIncreaseCents: 200000, movingUpfrontCents: 320000, movingMonthlyCents: 135000, horizonMonths: 12 });
+    expect(result.stayTotalCents).toBe(2400000);
+  });
+
+  it('shows equality when monthly costs match and moving cost is zero', () => {
+    const result = calculateComparison({ monthlyStayCents: 135000, monthlyStayAfterIncreaseCents: 135000, movingUpfrontCents: 0, movingMonthlyCents: 135000, horizonMonths: 12 });
+    expect(result.stayTotalCents).toBe(1620000);
+    expect(result.moveTotalCents).toBe(1620000);
+    expect(result.verdict).toBe('equal');
+  });
+
+  it('shares a positive rent increase without overwriting later edits', () => {
+    expect(getRentIncreaseCents(145000, 160000)).toBe(15000);
+    expect(getRentIncreaseCents(145000, 145000)).toBeUndefined();
+    expect(getRentIncreaseCents(145000, 140000)).toBeUndefined();
+    expect(getRentIncreaseCents(null, 160000)).toBeUndefined();
+  });
+
+  it('keeps the selected horizon and break-even wording aligned', () => {
+    const short = calculateComparison({ monthlyStayCents: 160000, monthlyStayAfterIncreaseCents: 160000, movingUpfrontCents: 320000, movingMonthlyCents: 135000, horizonMonths: 3 });
+    expect(short.horizonMonths).toBe(3);
+    expect(short.points).toHaveLength(3);
+    expect(short.stayTotalCents).toBe(480000);
+    expect(getBreakEvenLabel(short.breakEvenMonth)).toBe('Not in range');
+
+    const withinRange = calculateComparison({ monthlyStayCents: 200000, monthlyStayAfterIncreaseCents: 200000, movingUpfrontCents: 0, movingMonthlyCents: 150000, horizonMonths: 12 });
+    expect(getBreakEvenLabel(withinRange.breakEvenMonth)).toBe('By month 1');
   });
 });
 

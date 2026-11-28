@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { ComparisonInput, DocumentKind, DocumentRecord, IntakeProfile, PlanTask } from '../domain/types';
+import { getRentIncreaseCents } from '../domain/cost';
 
 type StoreState = {
   intake: IntakeProfile;
@@ -36,8 +37,18 @@ export const useHomeHeartsStore = create<StoreState>()(persist((set) => ({
   savedPlanProgramId: null,
   documents: {},
   planTasks: [],
-  setIntake: (patch) => set((state) => ({ intake: { ...state.intake, ...patch } })),
-  setComparison: (patch) => set((state) => ({ comparison: { ...state.comparison, ...patch }, comparisonIsExample: false })),
+  setIntake: (patch) => set((state) => {
+    const intake = { ...state.intake, ...patch };
+    if (!Object.prototype.hasOwnProperty.call(patch, 'rentIncreaseCents') || patch.rentIncreaseCents == null || state.comparison.monthlyStayCents == null) return { intake };
+    return { intake, comparison: { ...state.comparison, monthlyStayAfterIncreaseCents: state.comparison.monthlyStayCents + patch.rentIncreaseCents }, comparisonIsExample: false };
+  }),
+  setComparison: (patch) => set((state) => {
+    const comparison = { ...state.comparison, ...patch };
+    const intake = Object.prototype.hasOwnProperty.call(patch, 'monthlyStayAfterIncreaseCents')
+      ? { ...state.intake, rentIncreaseCents: getRentIncreaseCents(comparison.monthlyStayCents, comparison.monthlyStayAfterIncreaseCents) }
+      : state.intake;
+    return { comparison, intake, comparisonIsExample: false };
+  }),
   setSelectedProgram: (programId) => set({ selectedProgramId: programId }),
   setSavedPlanProgram: (savedPlanProgramId) => set({ savedPlanProgramId }),
   upsertDocument: (record) => set((state) => ({ documents: { ...state.documents, [record.kind]: record } })),

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Card, Field, FloatingBack, HText, OptionButton, Pill, Reveal, Screen, SectionHeading } from '../src/components/ui';
 import { colors, spacing } from '../src/design/tokens';
-import { calculateComparison, formatCurrency } from '../src/domain/cost';
+import { calculateComparison, formatCurrency, getBreakEvenLabel, getRentIncreaseCents } from '../src/domain/cost';
 import { parseMoneyInput } from '../src/domain/validation';
 import { useHomeHeartsStore } from '../src/state/useHomeHeartsStore';
 import { MetricTile, VisualMark } from '../src/components/visuals';
@@ -56,6 +56,7 @@ export default function CompareScreen() {
     <Reveal index={2}>
         <Card style={styles.inputCard}>
         <SectionHeading eyebrow="YOUR NUMBERS" title="What should we compare?" />
+        <HText variant="caption" color={colors.muted}>Totals update after each valid field.</HText>
         {comparisonIsExample && <View style={styles.exampleHint}><Ionicons name="sparkles-outline" size={16} color={colors.primary} /><HText variant="caption" color={colors.primaryDark}>Example numbers — replace these with yours.</HText></View>}
         <Field label="Rent now · USD / month" keyboardType="decimal-pad" value={drafts.stay} error={errors.stay} onChangeText={(value) => updateDraft('stay', value)} onBlur={() => commit('stay')} />
         <Field label="Rent after increase · USD / month" helper="Use the new rent from your notice." error={errors.afterIncrease} keyboardType="decimal-pad" value={drafts.afterIncrease} onChangeText={(value) => updateDraft('afterIncrease', value)} onBlur={() => commit('afterIncrease')} />
@@ -76,10 +77,10 @@ export default function CompareScreen() {
           </View>
           <Pill tone={result.isReady ? result.verdict === 'equal' ? 'neutral' : 'success' : 'warning'}>{result.isReady ? result.verdict === 'equal' ? 'Same cost' : result.verdict === 'move_lower' ? 'Move is lower' : 'Stay is lower' : 'Check inputs'}</Pill>
         </View>
-        {result.isReady && <><MiniChart result={result} /><View style={styles.metrics}>
+        {result.isReady && <><HText variant="caption" color={colors.muted}>{result.timingAssumption}</HText><MiniChart result={result} /><View style={styles.metrics}>
           <MetricTile icon="home-outline" label="Stay total" value={formatCurrency(result.stayTotalCents)} />
           <MetricTile icon="navigate-outline" label="Move total" value={formatCurrency(result.moveTotalCents)} tone="coral" />
-          <MetricTile icon="time-outline" label="Break-even" value={result.breakEvenMonth ? `Month ${result.breakEvenMonth}` : 'Not in range'} tone="neutral" />
+          <MetricTile icon="time-outline" label="Break-even" value={getBreakEvenLabel(result.breakEvenMonth)} tone="neutral" />
         </View></>}
         {result.warnings.map((warning) => <View style={styles.warning} key={warning}><Ionicons name="information-circle-outline" size={16} color={colors.warning} /><HText variant="caption" color={colors.warning}>{warning}</HText></View>)}
       </Card>
@@ -87,7 +88,7 @@ export default function CompareScreen() {
     <SectionHeading eyebrow="NEXT STEP" title="Get support" />
     <Reveal index={4}>
       <View style={styles.nextGrid}>
-        <Card tone="purple" style={styles.nextCard} pressableStyle={styles.nextCardPressable} onPress={() => { const increase = (comparison.monthlyStayAfterIncreaseCents ?? 0) - (comparison.monthlyStayCents ?? 0); useHomeHeartsStore.getState().setIntake({ issue: 'rent_increase', rentIncreaseCents: increase > 0 ? increase : undefined }); router.push('/intake'); }}>
+        <Card tone="purple" style={styles.nextCard} pressableStyle={styles.nextCardPressable} onPress={() => { const increase = getRentIncreaseCents(comparison.monthlyStayCents, comparison.monthlyStayAfterIncreaseCents); useHomeHeartsStore.getState().setIntake({ issue: 'rent_increase', rentIncreaseCents: increase }); router.push('/intake'); }}>
           <Ionicons accessible={false} aria-hidden name="home-outline" size={22} color={colors.primary} />
           <HText variant="bodyStrong">Help to stay</HText>
           <HText variant="caption" color={colors.muted}>Rent, utility, or legal help.</HText>
@@ -114,7 +115,7 @@ function verdictCopy(result: ReturnType<typeof calculateComparison>) {
 function MiniChart({ result }: { result: ReturnType<typeof calculateComparison> }) {
   const points = result.points.length > 3 ? [result.points[0], result.points[Math.floor(result.points.length / 2) - 1], result.points[result.points.length - 1]] : result.points;
   const max = Math.max(...points.flatMap((point) => [point.stayCents, point.moveCents]), 1);
-  return <View style={styles.chart} accessibilityLabel="Cost comparison chart"><View style={styles.chartLegend}><View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: colors.primary }]} /><HText variant="caption" color={colors.muted}>Stay</HText></View><View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: colors.coral }]} /><HText variant="caption" color={colors.muted}>Move</HText></View></View><View style={styles.scale}><HText variant="micro" color={colors.muted}>$0</HText><HText variant="micro" color={colors.muted}>{formatCurrency(max)}</HText></View><View style={styles.bars}>{points.map((point) => <View style={styles.barGroup} key={point.month}><View style={styles.barPair}><View style={[styles.bar, { height: Math.max(8, (point.stayCents / max) * 122), backgroundColor: colors.primary }]} /><View style={[styles.bar, { height: Math.max(8, (point.moveCents / max) * 122), backgroundColor: colors.coral }]} /></View><HText variant="micro" color={colors.muted}>M{point.month}</HText></View>)}</View><View style={styles.axis}><HText variant="micro" color={colors.muted}>TOTAL COST</HText><HText variant="micro" color={colors.muted}>HORIZON →</HText></View><View style={styles.dataTable}>{points.map((point) => <View style={styles.dataRow} key={`row-${point.month}`}><HText variant="caption" color={colors.muted}>Month {point.month}</HText><HText variant="caption" color={colors.primary}>{formatCurrency(point.stayCents)}</HText><HText variant="caption" color={colors.coral}>{formatCurrency(point.moveCents)}</HText></View>)}</View></View>;
+  return <View style={styles.chart} accessibilityLabel="Cost comparison chart"><View style={styles.chartLegend}><View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: colors.primary }]} /><HText variant="caption" color={colors.muted}>Stay</HText></View><View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: colors.coral }]} /><HText variant="caption" color={colors.muted}>Move</HText></View></View><View style={styles.scale}><HText variant="micro" color={colors.muted}>$0</HText><HText variant="micro" color={colors.muted}>{formatCurrency(max)}</HText></View><View style={styles.bars}>{points.map((point) => <View style={styles.barGroup} key={point.month}><View style={styles.barPair}><View style={[styles.bar, { height: Math.max(8, (point.stayCents / max) * 122), backgroundColor: colors.primary }]} /><View style={[styles.bar, { height: Math.max(8, (point.moveCents / max) * 122), backgroundColor: colors.coral }]} /></View><HText variant="micro" color={colors.muted}>M{point.month}</HText></View>)}</View><View style={styles.axis}><HText variant="micro" color={colors.muted}>TOTAL COST</HText><HText variant="micro" color={colors.muted}>TIME PERIOD</HText></View><View style={styles.dataTable}>{points.map((point) => <View style={styles.dataRow} key={`row-${point.month}`}><HText variant="caption" color={colors.muted}>Month {point.month}</HText><HText variant="caption" color={colors.primary}>{formatCurrency(point.stayCents)}</HText><HText variant="caption" color={colors.coral}>{formatCurrency(point.moveCents)}</HText></View>)}</View></View>;
 }
 
 const styles = StyleSheet.create({
