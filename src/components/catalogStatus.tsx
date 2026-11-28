@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { colors, radii, spacing } from '../design/tokens';
-import { CatalogSource, useCatalogStore } from '../state/useCatalogStore';
+import { useCatalogStore } from '../state/useCatalogStore';
+import { describeCatalogSource as getCatalogCopy } from '../domain/catalogCopy';
 import { Button, HText } from './ui';
 
 export function formatCatalogDate(date: string) {
@@ -11,11 +12,7 @@ export function formatCatalogDate(date: string) {
   return new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-export function describeCatalogSource(source: CatalogSource, failed: boolean) {
-  if (source === 'remote') return { icon: 'cloud-done-outline' as const, title: 'Provider list is current', detail: 'Latest verified provider details are loaded.' };
-  if (source === 'cache') return { icon: 'cloud-offline-outline' as const, title: 'Using your saved provider list', detail: failed ? 'Couldn’t refresh. Confirm current intake before calling.' : 'Checking for a newer provider list.' };
-  return { icon: 'phone-portrait-outline' as const, title: 'Using the built-in provider list', detail: failed ? 'Couldn’t refresh. These leads are still available to browse.' : 'Checking for a newer provider list.' };
-}
+export const describeCatalogSource = getCatalogCopy;
 
 export function CatalogStatus() {
   const source = useCatalogStore((state) => state.source);
@@ -29,7 +26,7 @@ export function CatalogStatus() {
       <Ionicons accessible={false} aria-hidden name={syncing ? 'sync-outline' : info.icon} size={20} color={source === 'remote' ? colors.success : colors.muted} />
       <View style={styles.copy}>
         <HText variant="caption" color={colors.mutedStrong}>{syncing && source !== 'remote' ? 'Updating provider list…' : info.title}</HText>
-        <HText variant="micro" color={colors.muted}>{info.detail} Catalog dated {formatCatalogDate(lastUpdated)}.</HText>
+        <HText variant="micro" color={colors.muted}>{info.detail} Details checked {formatCatalogDate(lastUpdated)}.</HText>
       </View>
       <Button variant="ghost" icon="refresh-outline" disabled={syncing} onPress={() => void refresh()} accessibilityLabel="Refresh provider list" style={styles.refresh}>Refresh</Button>
     </View>

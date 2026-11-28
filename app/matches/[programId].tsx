@@ -13,9 +13,9 @@ import { useHomeHeartsStore } from '../../src/state/useHomeHeartsStore';
 import { RecoveryState } from '../../src/components/recoveryState';
 
 const SERVICE_LABELS: Record<Program['kind'], string> = {
-  direct: 'Direct service',
-  referral: 'Referral',
-  long_term: 'Long-term housing',
+  direct: 'Direct help',
+  referral: 'Helps find other services',
+  long_term: 'Longer-term option',
 };
 
 export default function ProgramDetailScreen() {
@@ -108,12 +108,14 @@ export default function ProgramDetailScreen() {
 
       <SectionHeading title="Eligibility and documents" />
       <Card style={styles.sectionCard}>
+        <HText variant="caption" color={colors.muted}>These are listed requirements. The provider confirms eligibility during intake.</HText>
         {program.eligibility.map((item) => (
           <View key={item} style={styles.bullet}>
-            <Ionicons name="checkmark-circle-outline" size={17} color={colors.success} />
+            <Ionicons name="information-circle-outline" size={17} color={colors.mutedStrong} />
             <HText style={styles.bulletText} variant="caption">{item}</HText>
           </View>
         ))}
+        {program.eligibilityToConfirm && <HText variant="caption" color={colors.warning}>Confirm with provider: {program.eligibilityToConfirm}.</HText>}
         {(program.requiredDocuments.length > 0 || program.documentNote) && <HText variant="bodyStrong">Documents</HText>}
         {program.requiredDocuments.map((kind) => <HText key={kind} variant="caption">{DOCUMENT_LABELS[kind]}</HText>)}
         {program.documentNote && <HText variant="caption" color={colors.muted}>{program.documentNote}</HText>}

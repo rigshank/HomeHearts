@@ -25,7 +25,7 @@ export default function MatchesScreen() {
       <Screen>
         <View style={styles.empty}>
           <HText variant="title">Find your starting point</HText>
-          <HText variant="body" color={colors.muted}>Tell us what you need, how soon, and where to look.</HText>
+          <HText variant="body" color={colors.muted}>Matches appear after three quick answers about your need, timing, and ZIP.</HText>
           <Button onPress={() => router.push('/intake')} icon="arrow-forward">Start intake</Button>
         </View>
       </Screen>

@@ -80,6 +80,14 @@ describe('getMatchResults', () => {
 });
 
 describe('getProgramAvailability', () => {
+  it('uses renter-friendly intake status labels', () => {
+    const base = find('dallas-county-energy-assistance');
+    expect(getProgramAvailability({ ...base, status: 'open' }, checked).label).toBe('Listed as accepting');
+    expect(getProgramAvailability({ ...base, status: 'call_to_verify' }, checked).label).toBe('Call to check if open');
+    expect(getProgramAvailability({ ...base, status: 'referral_required' }, checked).label).toBe('Helps find other services');
+    expect(getProgramAvailability({ ...base, status: 'unknown' }, checked).label).toBe('Availability not confirmed');
+  });
+
   it('shows an announced reopening and verifies again once the date arrives', () => {
     const program = find('under-one-roof-rent');
     expect(getProgramAvailability(program, checked)).toMatchObject({ status: 'closed', timing: expect.stringContaining('December 1') });

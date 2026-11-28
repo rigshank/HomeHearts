@@ -79,12 +79,12 @@ export function getProgramAvailability(program: Program, now = new Date()) {
     (status === 'closed' && (reopeningPassed || daysSinceCheck >= 30))) status = 'call_to_verify';
 
   const labels: Record<ProgramStatus, string> = {
-    open: 'Accepting intake',
-    closed: 'Intake closed',
-    waitlist: 'Lottery / waitlist',
-    referral_required: 'Referral or navigation',
-    call_to_verify: 'Confirm intake',
-    unknown: 'Intake status unknown',
+    open: 'Listed as accepting',
+    closed: 'Currently closed',
+    waitlist: 'Waitlist or lottery',
+    referral_required: 'Helps find other services',
+    call_to_verify: 'Call to check if open',
+    unknown: 'Availability not confirmed',
   };
 
   return {
