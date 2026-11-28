@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, HText, ProgressBar, Reveal, Screen, SectionHeading } from '../../src/components/ui';
 import { colors, radii, spacing } from '../../src/design/tokens';
 import { useCatalogStore } from '../../src/state/useCatalogStore';
-import { updatePlanTasks } from '../../src/domain/planning';
+import { getPlanProgressLabel, reconcileDocumentTasks } from '../../src/domain/planning';
 import { useHomeHeartsStore } from '../../src/state/useHomeHeartsStore';
 import { VisualMark } from '../../src/components/visuals';
 
@@ -13,6 +13,7 @@ export default function PlanScreen() {
   const router = useRouter();
   const selectedProgramId = useHomeHeartsStore((state) => state.savedPlanProgramId);
   const tasks = useHomeHeartsStore((state) => state.planTasks);
+  const documents = useHomeHeartsStore((state) => state.documents);
   const setPlanTasks = useHomeHeartsStore((state) => state.setPlanTasks);
   const toggleTask = useHomeHeartsStore((state) => state.toggleTask);
   const skipTask = useHomeHeartsStore((state) => state.skipTask);
@@ -21,12 +22,12 @@ export default function PlanScreen() {
   const program = allPrograms.find((item) => item.id === selectedProgramId);
   useEffect(() => {
     if (!program) return;
-    const updatedTasks = updatePlanTasks(program, tasks);
+    const updatedTasks = reconcileDocumentTasks(program, tasks, documents);
     if (JSON.stringify(updatedTasks) !== JSON.stringify(tasks)) setPlanTasks(updatedTasks);
-  }, [program, tasks, setPlanTasks]);
+  }, [program, tasks, documents, setPlanTasks]);
   if (!program) return <Screen><View style={styles.empty}><VisualMark icon="checkbox-outline" size="large" label="A saved plan checklist" /><HText variant="title">Your plan starts here.</HText><HText variant="body" color={colors.muted} style={styles.emptyBody}>Choose a match to get next steps.</HText><Button onPress={() => router.push('/intake')} icon="sparkles-outline">Find a match</Button></View></Screen>;
   const done = tasks.filter((task) => task.status === 'done').length;
-  return <Screen bottomActionOffset={76} bottomAction={<Button variant="secondary" icon="document-text-outline" onPress={() => router.push({ pathname: '/matches/[programId]/application', params: { programId: program.id } })}>{program.requiredDocuments.length ? 'Open documents' : 'Open prep'}</Button>}><Reveal><View style={styles.header}><View><HText variant="micro" color={colors.primary}>SAVED PLAN</HText><HText variant="title">Your next steps</HText></View><View style={styles.progressNumber}><HText variant="headline" color={colors.primary}>{done}/{tasks.length}</HText><HText variant="micro" color={colors.muted}>DONE</HText></View></View><HText variant="caption" color={colors.muted}>Saved here · not submitted.</HText><Card tone="purple" style={styles.programCard}><View style={styles.programRow}><VisualMark icon="home-outline" size="small" label="Selected housing path" /><View style={styles.programCopy}><HText variant="micro" color={colors.primaryDark}>YOUR PATH</HText><HText variant="headline">{program.name}</HText><HText variant="caption" color={colors.muted}>{program.provider}</HText></View></View><ProgressBar value={tasks.length ? done / tasks.length : 0} label={`${done} of ${tasks.length} next steps complete`} /></Card></Reveal><SectionHeading eyebrow="FLEXIBLE CHECKLIST" title="Do what you can" action={program.phone ? <Button variant="ghost" onPress={() => router.push({ pathname: '/matches/[programId]/call-script', params: { programId: program.id } })}>Call script</Button> : undefined} />{tasks.map((task, index) => <Reveal key={task.id} index={index}><PressableTask task={task} onPress={() => toggleTask(task.id)} onSkip={() => skipTask(task.id)} onReschedule={() => rescheduleTask(task.id)} /></Reveal>)}</Screen>;
+  return <Screen bottomActionOffset={76} bottomAction={<Button variant="secondary" icon="document-text-outline" onPress={() => router.push({ pathname: '/matches/[programId]/application', params: { programId: program.id } })}>{program.requiredDocuments.length ? 'Open documents' : 'Open prep'}</Button>}><Reveal><View style={styles.header}><View><HText variant="micro" color={colors.primary}>SAVED PLAN</HText><HText variant="title">Your next steps</HText></View><View style={styles.progressNumber}><HText variant="headline" color={colors.primary}>{done}/{tasks.length}</HText><HText variant="micro" color={colors.muted}>READY</HText></View></View><HText variant="caption" color={colors.muted}>Local checklist · nothing is sent to a provider from here.</HText><Card tone="purple" style={styles.programCard}><View style={styles.programRow}><VisualMark icon="home-outline" size="small" label="Selected housing path" /><View style={styles.programCopy}><HText variant="micro" color={colors.primaryDark}>YOUR PATH</HText><HText variant="headline">{program.name}</HText><HText variant="caption" color={colors.muted}>{program.provider}</HText></View></View><ProgressBar value={tasks.length ? done / tasks.length : 0} label={getPlanProgressLabel(done, tasks.length)} /></Card></Reveal><SectionHeading eyebrow="FLEXIBLE CHECKLIST" title="Do what you can" action={program.phone ? <Button variant="ghost" onPress={() => router.push({ pathname: '/matches/[programId]/call-script', params: { programId: program.id } })}>Call script</Button> : undefined} />{tasks.map((task, index) => <Reveal key={task.id} index={index}><PressableTask task={task} onPress={() => toggleTask(task.id)} onSkip={() => skipTask(task.id)} onReschedule={() => rescheduleTask(task.id)} /></Reveal>)}</Screen>;
 }
 
 function PressableTask({ task, onPress, onSkip, onReschedule }: { task: { title: string; detail: string; dueLabel: string; status: string }; onPress: () => void; onSkip: () => void; onReschedule: () => void }) {

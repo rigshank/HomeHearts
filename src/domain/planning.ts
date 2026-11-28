@@ -1,8 +1,9 @@
-import { DocumentKind, PlanTask, Program } from './types';
+import { DocumentKind, DocumentRecord, PlanTask, Program } from './types';
+import { isDocumentReady } from './validation';
 
 export function createPlanTasks(program: Program): PlanTask[] {
   const documentTasks: PlanTask[] = program.requiredDocuments.map((kind, index) => ({
-    id: `doc-${kind}`, title: `Add ${documentLabel(kind)}`, detail: 'Keep a clear photo or PDF ready before you call.', dueLabel: index === 0 ? 'Today' : index === 1 ? 'Tomorrow' : 'This week', status: 'todo', source: 'document',
+    id: `doc-${kind}`, title: `Prepare ${documentLabel(kind)}`, detail: 'Add a clear photo or mark your paper copy ready.', dueLabel: index === 0 ? 'Today' : index === 1 ? 'Tomorrow' : 'This week', status: 'todo', source: 'document',
   }));
   return [...documentTasks,
     { id: 'call-provider', title: program.phone ? 'Call the provider' : 'Check provider intake',
@@ -23,6 +24,17 @@ export function getPlanProgressLabel(readyCount: number, totalCount: number): st
   if (totalCount === 0) return 'No steps added yet';
   if (readyCount === totalCount) return 'Ready for your next step';
   return `${readyCount} of ${totalCount} steps ready`;
+}
+
+export function reconcileDocumentTasks(program: Program, savedTasks: PlanTask[], documents: Partial<Record<DocumentKind, DocumentRecord>>): PlanTask[] {
+  return createPlanTasks(program).map((task) => {
+    const saved = savedTasks.find((item) => item.id === task.id);
+    if (!saved) return task;
+    if (task.source !== 'document') return { ...task, status: saved.status, dueLabel: saved.dueLabel };
+    const kind = task.id.replace(/^doc-/, '') as DocumentKind;
+    const ready = isDocumentReady(documents[kind]);
+    return { ...task, status: ready ? 'done' : saved.status === 'done' ? 'todo' : saved.status, dueLabel: saved.dueLabel };
+  });
 }
 
 function documentLabel(kind: DocumentKind): string {

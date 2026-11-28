@@ -17,6 +17,7 @@ type StoreState = {
   setSavedPlanProgram: (programId: string | null) => void;
   upsertDocument: (record: DocumentRecord) => void;
   removeDocument: (kind: DocumentKind) => void;
+  setDocumentPaperReady: (kind: DocumentKind, ready: boolean) => void;
   setPlanTasks: (tasks: PlanTask[]) => void;
   toggleTask: (taskId: string) => void;
   skipTask: (taskId: string) => void;
@@ -41,6 +42,11 @@ export const useHomeHeartsStore = create<StoreState>()(persist((set) => ({
   setSavedPlanProgram: (savedPlanProgramId) => set({ savedPlanProgramId }),
   upsertDocument: (record) => set((state) => ({ documents: { ...state.documents, [record.kind]: record } })),
   removeDocument: (kind) => set((state) => { const next = { ...state.documents }; delete next[kind]; return { documents: next }; }),
+  setDocumentPaperReady: (kind, ready) => set((state) => {
+    const current = state.documents[kind];
+    if (!current && !ready) return state;
+    return { documents: { ...state.documents, [kind]: { ...current, kind, state: current?.state === 'uploaded' ? 'uploaded' : 'missing', paperReady: ready, updatedAt: new Date().toISOString() } } };
+  }),
   setPlanTasks: (planTasks) => set({ planTasks }),
   toggleTask: (taskId) => set((state) => ({ planTasks: state.planTasks.map((task) => task.id === taskId ? { ...task, status: task.status === 'done' ? 'todo' : 'done' } : task) })),
   skipTask: (taskId) => set((state) => ({ planTasks: state.planTasks.map((task) => task.id === taskId ? { ...task, status: 'skipped' } : task) })),
