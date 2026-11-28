@@ -19,6 +19,12 @@ export function updatePlanTasks(program: Program, savedTasks: PlanTask[]): PlanT
   });
 }
 
+export function getPlanProgressLabel(readyCount: number, totalCount: number): string {
+  if (totalCount === 0) return 'No steps added yet';
+  if (readyCount === totalCount) return 'Ready for your next step';
+  return `${readyCount} of ${totalCount} steps ready`;
+}
+
 function documentLabel(kind: DocumentKind): string {
   return { photo_id: 'Photo ID', lease_or_rent_notice: 'lease or rent notice', income_proof: 'income proof', rent_increase_notice: 'rent increase notice' }[kind];
 }

@@ -15,6 +15,9 @@ export function calculateComparison(input: ComparisonInput): ComparisonResult {
   if (!input.movingUpfrontCents) warnings.push('Add your moving upfront cost for a more useful comparison.');
   if (!input.movingMonthlyCents) warnings.push('Add your expected monthly cost after moving.');
   if (input.monthlyStayAfterIncreaseCents < input.monthlyStayCents) warnings.push('The after-increase rent is below the current rent; check your inputs.');
-  return { horizonMonths: input.horizonMonths, stayTotalCents: monthlyStay * input.horizonMonths, moveTotalCents: input.movingUpfrontCents + input.movingMonthlyCents * input.horizonMonths, breakEvenMonth: breakEven, points, warnings };
+  const stayTotalCents = monthlyStay * input.horizonMonths;
+  const moveTotalCents = input.movingUpfrontCents + input.movingMonthlyCents * input.horizonMonths;
+  const verdict = stayTotalCents < moveTotalCents ? 'stay_lower' : moveTotalCents < stayTotalCents ? 'move_lower' : 'equal';
+  return { horizonMonths: input.horizonMonths, stayTotalCents, moveTotalCents, breakEvenMonth: breakEven, verdict, points, warnings };
 }
 

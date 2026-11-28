@@ -5,6 +5,7 @@ export type ProgramCategory = 'rent' | 'utilities' | 'shelter' | 'legal' | 'hous
 export type DocumentKind = 'photo_id' | 'lease_or_rent_notice' | 'income_proof' | 'rent_increase_notice';
 export type DocumentUploadState = 'missing' | 'uploaded' | 'uploading' | 'error';
 export type TaskStatus = 'todo' | 'done' | 'skipped';
+export type ComparisonVerdict = 'stay_lower' | 'equal' | 'move_lower' | 'not_in_range';
 
 export type County = '48085' | '48113' | '48121' | '48139' | '48257' | '48397' | '48439' | 'other';
 export type ServiceArea =
@@ -50,8 +51,8 @@ export type MatchResult = {
 };
 export type ComparisonInput = { monthlyStayCents: number; monthlyStayAfterIncreaseCents: number; movingUpfrontCents: number; movingMonthlyCents: number; horizonMonths: 3 | 12 };
 export type ComparisonPoint = { month: number; stayCents: number; moveCents: number };
-export type ComparisonResult = { horizonMonths: 3 | 12; stayTotalCents: number; moveTotalCents: number; breakEvenMonth: number | null; points: ComparisonPoint[]; warnings: string[] };
-export type DocumentRecord = { kind: DocumentKind; state: DocumentUploadState; name?: string; mimeType?: string; sizeBytes?: number; localUri?: string; remotePath?: string; storageMode?: 'local_cache' | 'supabase_private'; updatedAt?: string; errorMessage?: string };
+export type ComparisonResult = { horizonMonths: 3 | 12; stayTotalCents: number; moveTotalCents: number; breakEvenMonth: number | null; verdict: ComparisonVerdict; points: ComparisonPoint[]; warnings: string[] };
+export type DocumentRecord = { kind: DocumentKind; state: DocumentUploadState; name?: string; mimeType?: string; sizeBytes?: number; localUri?: string; remotePath?: string; storageMode?: 'local_cache' | 'supabase_private'; updatedAt?: string; errorMessage?: string; paperReady?: boolean };
 export type PlanTask = { id: string; title: string; detail: string; dueLabel: string; status: TaskStatus; source: 'document' | 'call' | 'application' | 'follow_up' };
 
 export const DOCUMENT_LABELS: Record<DocumentKind, string> = {

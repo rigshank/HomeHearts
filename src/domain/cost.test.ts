@@ -8,6 +8,7 @@ describe('calculateComparison', () => {
     expect(result.moveTotalCents).toBe(1940000);
     expect(result.points).toHaveLength(12);
     expect(result.breakEvenMonth).toBeNull();
+    expect(result.verdict).toBe('stay_lower');
   });
 
   it('warns when the moving inputs are incomplete', () => {

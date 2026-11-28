@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DALLAS_PROGRAMS } from '../data/programs';
-import { createPlanTasks, updatePlanTasks } from './planning';
+import { createPlanTasks, getPlanProgressLabel, updatePlanTasks } from './planning';
 
 describe('createPlanTasks', () => {
   it('creates document, call, and follow-up tasks without implying submission', () => {
@@ -19,6 +19,12 @@ describe('createPlanTasks', () => {
     expect(updated[0]).toMatchObject({ id: 'doc-photo_id', status: 'done', dueLabel: 'Next week' });
     expect(updated.some((task) => task.id === 'doc-rent_increase_notice')).toBe(false);
     expect(updated.find((task) => task.id === 'doc-income_proof')?.status).toBe('todo');
+  });
+
+  it('describes checklist progress as preparation, never submission', () => {
+    expect(getPlanProgressLabel(6, 6)).toBe('Ready for your next step');
+    expect(getPlanProgressLabel(2, 6)).toBe('2 of 6 steps ready');
+    expect(getPlanProgressLabel(0, 0)).toBe('No steps added yet');
   });
 });
 
