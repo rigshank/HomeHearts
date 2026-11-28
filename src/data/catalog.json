@@ -600,6 +600,7 @@
       "eligibility": [
         "Veterans facing or at risk of homelessness, and people calling on their behalf"
       ],
+      "eligibilityToConfirm": "Veteran status and local VA screening",
       "assistance": {
         "amountLabel": "Free referral",
         "durationLabel": "24/7 hotline",
@@ -631,6 +632,7 @@
       "eligibility": [
         "Local providers set their own service area and eligibility"
       ],
+      "eligibilityToConfirm": "Disability-related need and local provider eligibility",
       "assistance": {
         "amountLabel": "Provider directory",
         "durationLabel": "Provider-specific",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DALLAS_PROGRAMS } from '../data/programs';
-import { getLocationQuestions, getMatchResults, getProgramAvailability } from './matching';
+import { getLocationConfidence, getLocationQuestions, getMatchResults, getProgramAvailability } from './matching';
 import { IntakeProfile } from './types';
 
 const checked = new Date('2026-11-13T18:00:00Z');
@@ -50,6 +50,15 @@ describe('getMatchResults', () => {
     expect(getLocationQuestions(DALLAS_PROGRAMS, { ...border, issue: 'veteran' })).toEqual({ counties: [], askDallasCity: false });
   });
 
+  it('requires explicit answers for partial boundaries before calling location ready', () => {
+    const border = { ...dallas, zipCode: '75080' };
+    expect(getLocationConfidence(DALLAS_PROGRAMS, border)).toMatchObject({ ready: false, needsCounty: true, needsDallasCity: true });
+    expect(getLocationConfidence(DALLAS_PROGRAMS, { ...border, county: '48113', insideDallas: true })).toMatchObject({ ready: true });
+    expect(getLocationConfidence(DALLAS_PROGRAMS, { ...dallas, zipCode: '75040', insideDallas: false })).toMatchObject({ ready: true, needsDallasCity: false });
+    const garland = getMatchResults(DALLAS_PROGRAMS, { ...dallas, zipCode: '75040', insideDallas: false }, checked);
+    expect(garland.actionable.map(({ program }) => program.id)).not.toContain('city-dallas-social-services');
+  });
+
   it('offers specialist referrals by need', () => {
     for (const [issue, programId] of [
       ['moving', 'texas-211-deposit-referrals'],
@@ -61,6 +70,12 @@ describe('getMatchResults', () => {
       const { actionable } = getMatchResults(DALLAS_PROGRAMS, { ...dallas, issue }, checked);
       expect(actionable[0].program.id).toBe(programId);
     }
+  });
+
+  it('marks specialist eligibility as something to confirm instead of a prequalification', () => {
+    const disability = getMatchResults(DALLAS_PROGRAMS, { ...dallas, issue: 'disability' }, checked);
+    expect(disability.actionable[0].program.id).toBe('tdhca-accessible-housing');
+    expect(disability.actionable[0].unknownReasons).toContain('Disability-related need and local provider eligibility to confirm');
   });
 });
 

@@ -89,7 +89,13 @@ export default function ProgramDetailScreen() {
         <HText variant="bodyStrong">{match ? 'Why this is here' : 'Service area'}</HText>
         {match ? match.matchedReasons.map((reason) => <HText key={reason} variant="caption">{reason}</HText>)
           : <HText variant="caption">{program.coverage}</HText>}
-        {match?.unknownReasons.map((reason) => <HText key={reason} variant="caption" color={colors.warning}>{reason}</HText>)}
+      </Card>
+      {match?.unknownReasons.length ? <Card tone="purple" style={styles.sectionCard}>
+        <HText variant="bodyStrong">Confirm intake</HText>
+        <HText variant="caption" color={colors.muted}>This lead is relevant, but the provider must confirm:</HText>
+        {match.unknownReasons.map((reason) => <HText key={reason} variant="caption" color={colors.warning}>{reason}</HText>)}
+      </Card> : null}
+      <Card style={styles.sectionCard}>
         <HText variant="bodyStrong">Source and date checked</HText>
         <HText variant="caption" color={colors.muted}>{program.sourceLabel} · {program.verificationMethod === 'provider_website' ? 'Website reviewed' : 'Reviewed'} {formatCatalogDate(program.verifiedAt)}</HText>
         <HText variant="caption" color={colors.muted}>{program.verificationNote}</HText>

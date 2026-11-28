@@ -5,8 +5,9 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button, Field, FloatingBack, HText, IssueTile, OptionButton, ProgressBar, Reveal, Screen } from '../src/components/ui';
 import { colors, spacing } from '../src/design/tokens';
 import { getLocationQuestions } from '../src/domain/matching';
-import { COUNTY_LABELS, isZipCode } from '../src/domain/serviceArea';
+import { COUNTY_LABELS } from '../src/domain/serviceArea';
 import { IssueType, Urgency } from '../src/domain/types';
+import { parseMoneyInput, validateZipInput } from '../src/domain/validation';
 import { useCatalogStore } from '../src/state/useCatalogStore';
 import { useHomeHeartsStore } from '../src/state/useHomeHeartsStore';
 import { getIssueTileColumns } from '../src/components/visualLayout';
@@ -38,14 +39,17 @@ export default function IntakeScreen() {
   const setIntake = useHomeHeartsStore((state) => state.setIntake);
   const { location } = useLocalSearchParams<{ location?: string }>();
   const [step, setStep] = useState(location === '1' ? 2 : 0);
+  const [rentError, setRentError] = useState<string | undefined>();
   const programs = useCatalogStore((state) => state.programs);
   const questions = getLocationQuestions(programs, intake);
   const needsCounty = questions.counties.length > 0;
+  const zipValidation = validateZipInput(intake.zipCode);
+  const zipError = intake.zipCode.length > 0 && !zipValidation.valid ? zipValidation.error : undefined;
   const canContinue = [
     Boolean(intake.issue),
     Boolean(intake.urgency),
-    isZipCode(intake.zipCode) && (!needsCounty || Boolean(intake.county)) &&
-      (!questions.askDallasCity || intake.insideDallas !== undefined),
+    zipValidation.valid && (!needsCounty || (Boolean(intake.county) && intake.county !== 'unsure')) &&
+      (!questions.askDallasCity || intake.insideDallas === true || intake.insideDallas === false),
   ][step];
   const issueColumns = getIssueTileColumns(width);
 
@@ -92,7 +96,9 @@ export default function IntakeScreen() {
       {step === 2 && (
         <View style={styles.locationForm}>
           <Field label="ZIP code" keyboardType="number-pad" maxLength={5} placeholder="75201" value={intake.zipCode}
-            onChangeText={(text) => setIntake({ zipCode: text.replace(/\D/g, '').slice(0, 5), county: undefined, insideDallas: undefined })} />
+            error={zipError}
+            helper={!zipError ? 'Use the ZIP where you need help.' : undefined}
+            onChangeText={(text) => { const next = validateZipInput(text); setIntake({ zipCode: next.normalized, county: undefined, insideDallas: undefined }); }} />
           {needsCounty && (
             <View style={styles.followUp}>
               <HText variant="bodyStrong">Which county are you in?</HText>
@@ -115,9 +121,11 @@ export default function IntakeScreen() {
           )}
           {intake.issue === 'rent_increase' && (
             <Field label="Rent increase amount (optional)" keyboardType="decimal-pad" placeholder="$150"
-              value={intake.rentIncreaseCents ? String(intake.rentIncreaseCents / 100) : ''}
-              onChangeText={(value) => setIntake({ rentIncreaseCents: parseMoney(value) })} />
+              value={intake.rentIncreaseCents == null ? '' : String(intake.rentIncreaseCents / 100)} error={rentError}
+              onChangeText={(value) => { const parsed = parseMoneyInput(value); setRentError(value.trim() ? parsed.error : undefined); setIntake({ rentIncreaseCents: parsed.cents ?? undefined }); }} />
           )}
+          {needsCounty && intake.county === 'unsure' && <HText variant="caption" color={colors.warning}>Choose a county to see county-specific programs.</HText>}
+          {questions.askDallasCity && intake.insideDallas === 'unsure' && <HText variant="caption" color={colors.warning}>Choose yes or no to check Dallas city programs.</HText>}
           <View style={styles.privacy}>
             <Ionicons name="lock-closed-outline" size={16} color={colors.success} />
             <HText variant="caption" color={colors.muted}>Private on this device in the demo.</HText>
@@ -128,7 +136,6 @@ export default function IntakeScreen() {
   );
 }
 
-function parseMoney(value: string) { const parsed = Number(value.replace(/[^0-9.]/g, '')); return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed * 100)) : undefined; }
 const styles = StyleSheet.create({ nav: { marginBottom: spacing.lg }, title: { marginTop: spacing.xs, marginBottom: spacing.sm }, options: { marginTop: spacing.xl }, issueGrid: { marginTop: spacing.xl, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }, issueGridSingle: { flexDirection: 'column' }, issueTileWrap: { width: '48%' }, issueTileWrapSingle: { width: '100%' }, locationForm: { marginTop: spacing.xl }, followUp: { gap: spacing.xs, marginBottom: spacing.md }, privacy: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start', padding: spacing.md, borderRadius: 14, backgroundColor: colors.successSoft, marginTop: spacing.sm },
 });
 

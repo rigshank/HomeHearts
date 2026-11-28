@@ -47,6 +47,27 @@ export function getLocationQuestions(programs: Program[], intake: IntakeProfile)
   };
 }
 
+export function getLocationConfidence(programs: Program[], intake: IntakeProfile) {
+  const questions = getLocationQuestions(programs, intake);
+  const zipValid = isZipCode(intake.zipCode);
+  const countyConfirmed = questions.counties.length === 0 || (intake.county !== undefined && intake.county !== 'unsure');
+  const dallasCityConfirmed = !questions.askDallasCity || intake.insideDallas === true || intake.insideDallas === false;
+  const unresolved = [
+    ...(!zipValid ? ['Enter a 5-digit ZIP code'] : []),
+    ...(questions.counties.length > 0 && !countyConfirmed ? ['county'] : []),
+    ...(questions.askDallasCity && !dallasCityConfirmed ? ['whether you live inside Dallas city limits'] : []),
+  ];
+  return {
+    zipValid,
+    needsCounty: questions.counties.length > 0,
+    needsDallasCity: questions.askDallasCity,
+    countyConfirmed,
+    dallasCityConfirmed,
+    ready: unresolved.length === 0,
+    unresolved,
+  };
+}
+
 export function getProgramAvailability(program: Program, now = new Date()) {
   const daysSinceCheck = (now.getTime() - Date.parse(program.verifiedAt)) / 86_400_000;
   const reopeningPassed = program.reopening && now.getTime() >= Date.parse(program.reopening.at);

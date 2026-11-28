@@ -6,7 +6,7 @@ import { Button, Card, HText, Reveal, Screen, SectionHeading, StatusBadge } from
 import { CatalogStatus, formatCatalogDate } from '../../src/components/catalogStatus';
 import { VisualMark } from '../../src/components/visuals';
 import { colors, spacing } from '../../src/design/tokens';
-import { getLocationQuestions, getMatchResults, getProgramAvailability, issueLabel } from '../../src/domain/matching';
+import { getLocationConfidence, getMatchResults, getProgramAvailability, issueLabel } from '../../src/domain/matching';
 import { getZipArea } from '../../src/domain/serviceArea';
 import { MatchResult, Program } from '../../src/domain/types';
 import { useCatalogStore } from '../../src/state/useCatalogStore';
@@ -32,10 +32,8 @@ export default function MatchesScreen() {
     );
   }
 
-  const questions = getLocationQuestions(programs, intake);
-  const locationUncertain =
-    (questions.counties.length > 0 && (!intake.county || intake.county === 'unsure')) ||
-    (questions.askDallasCity && (intake.insideDallas === undefined || intake.insideDallas === 'unsure'));
+  const locationConfidence = getLocationConfidence(programs, intake);
+  const locationUncertain = !locationConfidence.ready;
   const location = getZipArea(intake.zipCode);
   const referral = results.referral;
 
@@ -56,7 +54,9 @@ export default function MatchesScreen() {
       <CatalogStatus />
       {locationUncertain && (
         <Card tone="purple" style={styles.notice}>
-          <HText variant="caption">Your ZIP crosses a service boundary. Confirm your location to see more options.</HText>
+          <HText variant="bodyStrong">Confirm your location</HText>
+          <HText variant="caption" color={colors.muted}>{locationConfidence.unresolved.join(' · ')}. We’ll keep directory options visible, but won’t call a local program a confirmed fit.</HText>
+          <Button variant="ghost" icon="location-outline" onPress={() => router.push({ pathname: '/intake', params: { location: '1' } })}>Finish location</Button>
         </Card>
       )}
       {results.actionable.length > 0 ? (
@@ -110,8 +110,8 @@ function ProgramCard({ match, now, onPress }: { match: MatchResult; now: Date; o
         </View>
       </View>
       <HText variant="caption" color={colors.mutedStrong}>{program.coverage} · {program.assistance.amountLabel}</HText>
-      {match.matchedReasons[0] && <HText variant="caption">{match.matchedReasons[0]}</HText>}
-      {match.unknownReasons.map((reason) => <HText key={reason} variant="caption" color={colors.warning}>{reason}</HText>)}
+      {match.matchedReasons.length > 0 && <View style={styles.reasonBlock}><HText variant="micro" color={colors.primary}>WHY THIS MATCHES</HText>{match.matchedReasons.map((reason) => <HText key={reason} variant="caption">{reason}</HText>)}</View>}
+      {match.unknownReasons.length > 0 && <View style={styles.reasonBlock}><HText variant="micro" color={colors.warning}>CONFIRM INTAKE</HText>{match.unknownReasons.map((reason) => <HText key={reason} variant="caption" color={colors.warning}>{reason}</HText>)}</View>}
       {availability.timing && <HText variant="caption">{availability.timing}</HText>}
       <HText variant="micro" color={colors.muted}>SOURCE CHECKED {formatCatalogDate(program.verifiedAt).toUpperCase()}</HText>
       <View style={styles.cardBottom}>
@@ -128,6 +128,7 @@ const styles = StyleSheet.create({
   locationButton: { alignSelf: 'flex-start', marginTop: spacing.sm, marginBottom: spacing.md },
   notice: { gap: spacing.xs, marginBottom: spacing.md },
   matchCard: { marginBottom: spacing.md, gap: spacing.sm },
+  reasonBlock: { gap: 3 },
   status: { alignSelf: 'flex-start' },
   programRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   programCopy: { flex: 1, gap: 2 },
