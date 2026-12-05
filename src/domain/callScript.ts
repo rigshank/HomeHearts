@@ -1,6 +1,6 @@
 import { formatCurrency } from './cost';
 import { getProgramAvailability, issueLabel } from './matching';
-import { DOCUMENT_LABELS, IntakeProfile, Program } from './types';
+import { DOCUMENT_LABELS, IntakeProfile, Program, ReferralFlow } from './types';
 
 export type CallScript = {
   /** What to say first: who you are calling about and your situation. */
@@ -18,6 +18,19 @@ function joinList(items: string[]) {
 }
 
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+export function getReferralQuestion(program: Program) {
+  const flow: ReferralFlow = program.referralFlow ?? (program.kind === 'referral' ? 'outbound_navigation' : 'unknown');
+  switch (flow) {
+    case 'inbound_prerequisite':
+      return 'What referral do I need before applying, who can issue it, and how do I obtain it?';
+    case 'unknown':
+      return 'Does your intake require a referral, or do you connect me to another provider? What should I do next?';
+    case 'outbound_navigation':
+    default:
+      return 'Who can you refer me to for help with my situation, and how do I reach them?';
+  }
+}
 
 function buildIntro(program: Program, intake: IntakeProfile) {
   const about = program.provider && program.provider !== program.name ? `${program.name} with ${program.provider}` : program.name;
@@ -44,7 +57,7 @@ function availabilityQuestion(program: Program, status: string, hasTiming: boole
     case 'waitlist':
       return 'How does the waitlist or lottery work, and how do I get on it?';
     case 'referral_required':
-      return 'Who can you refer me to for help with my situation, and how do I reach them?';
+      return getReferralQuestion(program);
     default:
       return 'I couldn’t confirm online whether you’re taking new applications. Is intake open right now?';
   }

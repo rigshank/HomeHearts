@@ -11,6 +11,8 @@ const CATEGORIES = ['rent', 'utilities', 'shelter', 'legal', 'housing', 'moving'
 const KINDS = ['direct', 'referral', 'long_term'];
 const AREA_KINDS = ['nationwide', 'texas', 'dallas_city', 'counties'];
 const DOCUMENT_KINDS = ['photo_id', 'lease_or_rent_notice', 'income_proof', 'rent_increase_notice'];
+const REFERRAL_FLOWS = ['outbound_navigation', 'inbound_prerequisite', 'unknown'];
+const LOCATION_KINDS = ['verified_address', 'regional', 'phone_only', 'unpublished'];
 
 const isString = (value: unknown): value is string => typeof value === 'string' && value.length > 0;
 const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string');
@@ -28,6 +30,19 @@ export function programProblem(value: unknown): string | null {
   if (!isRecord(value.serviceArea) || !AREA_KINDS.includes(value.serviceArea.kind as string)) return 'invalid serviceArea';
   if (value.serviceArea.kind === 'counties' && !isStringArray(value.serviceArea.counties)) return 'serviceArea.counties must be a list';
   if (!isStringArray(value.serviceTypes) || value.serviceTypes.length === 0) return 'serviceTypes must be a non-empty list';
+  if (value.referralFlow !== undefined && !REFERRAL_FLOWS.includes(value.referralFlow as string)) return `unknown referralFlow "${String(value.referralFlow)}"`;
+  if (value.location !== undefined) {
+    if (!isRecord(value.location) || !LOCATION_KINDS.includes(value.location.kind as string)) return 'invalid location.kind';
+    if (!isString(value.location.label)) return 'location.label must be a non-empty string';
+    if (value.location.mapsUrl !== undefined && !isString(value.location.mapsUrl)) return 'location.mapsUrl must be a string';
+    if (value.location.kind === 'verified_address' && value.location.mapsUrl !== undefined) {
+      try {
+        if (new URL(value.location.mapsUrl).protocol !== 'https:') return 'location.mapsUrl must be https';
+      } catch {
+        return 'location.mapsUrl must be a URL';
+      }
+    }
+  }
   if (!isStringArray(value.eligibility)) return 'eligibility must be a list';
   if (!Array.isArray(value.requiredDocuments) || !value.requiredDocuments.every((kind) => DOCUMENT_KINDS.includes(kind))) return 'invalid requiredDocuments';
   const assistance = value.assistance;

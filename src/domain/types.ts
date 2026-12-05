@@ -2,6 +2,13 @@ export type IssueType = 'rent_increase' | 'eviction' | 'utilities' | 'homeless' 
 export type Urgency = 'today' | 'this_week' | 'this_month' | 'planning';
 export type ProgramStatus = 'open' | 'waitlist' | 'closed' | 'referral_required' | 'call_to_verify' | 'unknown';
 export type ProgramCategory = 'rent' | 'utilities' | 'shelter' | 'legal' | 'housing' | 'moving' | 'general';
+export type ReferralFlow = 'outbound_navigation' | 'inbound_prerequisite' | 'unknown';
+export type ProgramLocation = {
+  kind: 'verified_address' | 'regional' | 'phone_only' | 'unpublished';
+  label: string;
+  mapsUrl?: string;
+  note?: string;
+};
 export type DocumentKind = 'photo_id' | 'lease_or_rent_notice' | 'income_proof' | 'rent_increase_notice';
 export type DocumentUploadState = 'missing' | 'uploaded' | 'uploading' | 'error';
 export type TaskStatus = 'todo' | 'done' | 'skipped';
@@ -28,6 +35,7 @@ export type Program = {
   id: string; name: string; provider: string; category: ProgramCategory; description: string; coverage: string;
   serviceArea: ServiceArea; serviceTypes: ServiceType[]; kind: 'direct' | 'referral' | 'long_term';
   status: ProgramStatus; sourceUrl: string; sourceLabel: string; phone?: string; intakeUrl?: string;
+  referralFlow?: ReferralFlow; location?: ProgramLocation;
   verifiedAt: string; verificationMethod: 'provider_website'; verificationNote: string;
   eligibility: string[]; eligibilityToConfirm?: string;
   assistance: { amountLabel: string; durationLabel: string; methodLabel: string }; requiredDocuments: DocumentKind[];

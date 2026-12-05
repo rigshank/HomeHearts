@@ -6,7 +6,7 @@ import { Button, Card, HText, Reveal, Screen, SectionHeading, StatusBadge } from
 import { CatalogStatus, formatCatalogDate } from '../../src/components/catalogStatus';
 import { VisualMark } from '../../src/components/visuals';
 import { colors, spacing } from '../../src/design/tokens';
-import { getLocationConfidence, getMatchResults, getProgramAvailability, issueLabel } from '../../src/domain/matching';
+import { getLocationConfidence, getMatchResults, getProgramAvailability, getProviderLocationGuidance, issueLabel } from '../../src/domain/matching';
 import { getZipArea } from '../../src/domain/serviceArea';
 import { MatchResult, Program } from '../../src/domain/types';
 import { useCatalogStore } from '../../src/state/useCatalogStore';
@@ -110,6 +110,10 @@ function ProgramCard({ match, now, onPress }: { match: MatchResult; now: Date; o
         </View>
       </View>
       <HText variant="caption" color={colors.mutedStrong}>{program.coverage} · {program.assistance.amountLabel}</HText>
+      <View style={styles.accessLine}>
+        <Ionicons name="location-outline" size={16} color={colors.mutedStrong} />
+        <HText variant="caption" color={colors.muted}>{getProviderLocationGuidance(program)}</HText>
+      </View>
       {match.matchedReasons.length > 0 && <View style={styles.reasonBlock}><HText variant="micro" color={colors.primary}>WHY THIS MATCHES</HText>{match.matchedReasons.map((reason) => <HText key={reason} variant="caption">{reason}</HText>)}</View>}
       {match.unknownReasons.length > 0 && <View style={styles.reasonBlock}><HText variant="micro" color={colors.warning}>CONFIRM INTAKE</HText>{match.unknownReasons.map((reason) => <HText key={reason} variant="caption" color={colors.warning}>{reason}</HText>)}</View>}
       {availability.timing && <HText variant="caption">{availability.timing}</HText>}
@@ -129,6 +133,7 @@ const styles = StyleSheet.create({
   notice: { gap: spacing.xs, marginBottom: spacing.md },
   matchCard: { marginBottom: spacing.md, gap: spacing.sm },
   reasonBlock: { gap: 3 },
+  accessLine: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
   status: { alignSelf: 'flex-start' },
   programRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   programCopy: { flex: 1, gap: 2 },

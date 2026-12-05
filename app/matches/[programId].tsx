@@ -6,7 +6,7 @@ import { Button, Card, FloatingBack, HText, Pill, Reveal, Screen, SectionHeading
 import { formatCatalogDate } from '../../src/components/catalogStatus';
 import { MetricTile, VisualMark } from '../../src/components/visuals';
 import { colors, spacing } from '../../src/design/tokens';
-import { getMatchResults, getProgramAvailability } from '../../src/domain/matching';
+import { canOpenProviderDirections, getMatchResults, getProgramAvailability, getProviderLocationGuidance, getReferralGuidance } from '../../src/domain/matching';
 import { DOCUMENT_LABELS, Program } from '../../src/domain/types';
 import { useCatalogStore } from '../../src/state/useCatalogStore';
 import { useHomeHeartsStore } from '../../src/state/useHomeHeartsStore';
@@ -32,6 +32,7 @@ export default function ProgramDetailScreen() {
   const { actionable, later } = getMatchResults([program], intake, now, national211);
   const match = actionable[0] ?? later[0];
   const { phone, intakeUrl } = program;
+  const directionsUrl = canOpenProviderDirections(program) ? program.location?.mapsUrl : undefined;
   const canPrepare = program.kind === 'direct' && availability.status !== 'closed';
 
   async function openLink(url: string, fallback: string) {
@@ -88,6 +89,20 @@ export default function ProgramDetailScreen() {
         {match ? match.matchedReasons.map((reason) => <HText key={reason} variant="caption">{reason}</HText>)
           : <HText variant="caption">{program.coverage}</HText>}
       </Card>
+      <Card style={styles.sectionCard}>
+        <HText variant="bodyStrong">Where to start</HText>
+        <HText variant="caption" color={colors.muted}>{getProviderLocationGuidance(program)}</HText>
+        {directionsUrl && (
+          <Button variant="secondary" icon="navigate-outline"
+            onPress={() => void openLink(directionsUrl, 'Couldn’t open directions. Check the official source before visiting.')}>Open directions</Button>
+        )}
+      </Card>
+      {(program.kind === 'referral' || availability.status === 'referral_required') && (
+        <Card tone="purple" style={styles.sectionCard}>
+          <HText variant="bodyStrong">Referral path</HText>
+          <HText variant="caption" color={colors.muted}>{getReferralGuidance(program)}</HText>
+        </Card>
+      )}
       {match?.unknownReasons.length ? <Card tone="purple" style={styles.sectionCard}>
         <HText variant="bodyStrong">Confirm intake</HText>
         <HText variant="caption" color={colors.muted}>This lead is relevant, but the provider must confirm:</HText>

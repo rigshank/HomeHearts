@@ -1,6 +1,6 @@
 import { NATIONAL_211 } from '../data/programs';
 import { getZipArea, isZipCode, servesLocation } from './serviceArea';
-import { IntakeProfile, IssueType, MatchResult, Program, ProgramStatus, ServiceType } from './types';
+import { IntakeProfile, IssueType, MatchResult, Program, ProgramStatus, ReferralFlow, ServiceType } from './types';
 
 const ISSUE_SERVICES: Record<IssueType, ServiceType[]> = {
   rent_increase: ['rent', 'legal', 'housing'],
@@ -95,6 +95,35 @@ export function getProgramAvailability(program: Program, now = new Date()) {
       : reopeningPassed ? 'The announced reopening has passed. Confirm current intake.'
       : program.reopening ? 'Announced reopening: ' + program.reopening.label : undefined,
   };
+}
+
+export function getReferralGuidance(program: Program) {
+  const flow: ReferralFlow = program.referralFlow ?? (program.kind === 'referral' ? 'outbound_navigation' : 'unknown');
+  switch (flow) {
+    case 'inbound_prerequisite':
+      return 'This provider needs a referral before its intake can start. Ask who can issue it and what to bring.';
+    case 'unknown':
+      return 'The referral path is not confirmed. Ask whether this provider accepts referrals or routes you elsewhere.';
+    case 'outbound_navigation':
+    default:
+      return 'This service helps you find another provider; that provider sets its own eligibility and availability.';
+  }
+}
+
+export function getProviderLocationGuidance(program: Program) {
+  if (program.location) {
+    const { kind, label, note } = program.location;
+    if (kind === 'verified_address') return `${label}${note ? ` · ${note}` : ''}`;
+    if (kind === 'regional') return `${label}${note ? ` · ${note}` : ''}`;
+    if (kind === 'phone_only') return `${label || 'Phone or online intake only'}${note ? ` · ${note}` : ''}`;
+    return `${label || 'No visit address is published'}${note ? ` · ${note}` : ''}`;
+  }
+  if (program.phone) return 'No visit address is published. Start by calling the listed intake line.';
+  return `No visit address is published. Start with the official source for ${program.coverage.toLowerCase()}.`;
+}
+
+export function canOpenProviderDirections(program: Program) {
+  return program.location?.kind === 'verified_address' && Boolean(program.location.mapsUrl);
 }
 
 export function getMatchResults(programs: Program[], intake: IntakeProfile, now = new Date(), national211: Program = NATIONAL_211) {

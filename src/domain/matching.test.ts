@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DALLAS_PROGRAMS } from '../data/programs';
-import { getLocationConfidence, getLocationQuestions, getMatchResults, getProgramAvailability } from './matching';
+import { getLocationConfidence, getLocationQuestions, getMatchResults, getProgramAvailability, getProviderLocationGuidance, canOpenProviderDirections } from './matching';
 import { IntakeProfile } from './types';
 
 const checked = new Date('2026-11-13T18:00:00Z');
@@ -103,5 +103,20 @@ describe('getProgramAvailability', () => {
     const withDeadline = { ...program, deadline: { at: '2026-11-14T18:00:00Z', label: 'November 14 at noon CT' } };
     expect(getProgramAvailability(withDeadline, checked).timing).toBe('Apply by November 14 at noon CT');
     expect(getProgramAvailability(withDeadline, new Date(withDeadline.deadline.at)).status).toBe('closed');
+  });
+});
+
+describe('provider access details', () => {
+  it('only exposes directions for a verified address', () => {
+    const county = find('dallas-county-welfare');
+    expect(getProviderLocationGuidance({ ...county, location: { kind: 'verified_address', label: '2377 N. Stemmons Freeway, Dallas, TX 75207', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=2377%20N.%20Stemmons%20Freeway%20Dallas%20TX%2075207' } })).toContain('2377 N. Stemmons');
+    expect(canOpenProviderDirections({ ...county, location: { kind: 'verified_address', label: '2377 N. Stemmons Freeway, Dallas, TX 75207', mapsUrl: 'https://maps.example.test' } })).toBe(true);
+    expect(canOpenProviderDirections({ ...county, location: { kind: 'regional', label: 'Dallas area; call before visiting' } })).toBe(false);
+  });
+
+  it('keeps regional and unpublished services honest', () => {
+    const baseProgram = find('texas-211');
+    expect(getProviderLocationGuidance({ ...baseProgram, location: { kind: 'regional', label: 'Dallas-area providers; coverage varies' } })).toContain('coverage varies');
+    expect(getProviderLocationGuidance(baseProgram)).toContain('No visit address is published');
   });
 });

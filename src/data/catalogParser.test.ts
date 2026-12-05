@@ -28,6 +28,18 @@ describe('bundled catalog', () => {
 });
 
 describe('parseCatalog', () => {
+  it('accepts verified location and referral-flow metadata and rejects invalid variants', () => {
+    const catalog = clone(BUNDLED_CATALOG) as any;
+    catalog.programs[0].referralFlow = 'inbound_prerequisite';
+    catalog.programs[0].location = { kind: 'verified_address', label: '2377 N. Stemmons Freeway, Dallas, TX 75207', mapsUrl: 'https://maps.example.test' };
+    expect(programProblem(catalog.programs[0])).toBeNull();
+    catalog.programs[0].referralFlow = 'maybe';
+    expect(programProblem(catalog.programs[0])).toContain('unknown referralFlow');
+    catalog.programs[0].referralFlow = 'outbound_navigation';
+    catalog.programs[0].location = { kind: 'verified_address', label: '' };
+    expect(programProblem(catalog.programs[0])).toContain('location.label');
+  });
+
   it('skips a malformed program and keeps the rest', () => {
     const catalog = clone(BUNDLED_CATALOG) as any;
     catalog.programs[0].status = 'opne';

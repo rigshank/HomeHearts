@@ -21,6 +21,11 @@
       "sourceUrl": "https://dallascityhall.com/departments/community-empowerment/Pages/socialservice.aspx",
       "sourceLabel": "City of Dallas Social Services",
       "phone": "214-670-8416",
+      "location": {
+        "kind": "regional",
+        "label": "Dallas service locations vary",
+        "note": "Call intake before visiting; the official page lists West Dallas and Martin Luther King Jr. Community Center locations."
+      },
       "verificationNote": "The City lists rental intake as closed. The same page has a separate utility assistance intake.",
       "nextStep": "Check the City page for updates. For help sooner, look at the other rent and referral options.",
       "eligibility": [
@@ -61,6 +66,11 @@
       "sourceUrl": "https://dallascityhall.com/departments/community-empowerment/Pages/socialservice.aspx",
       "sourceLabel": "City of Dallas Social Services",
       "phone": "214-670-8416",
+      "location": {
+        "kind": "regional",
+        "label": "Dallas service locations vary",
+        "note": "Call intake before visiting; the official page lists West Dallas and Martin Luther King Jr. Community Center locations."
+      },
       "verificationNote": "The City lists utility phone intake. Assistance depends on funds.",
       "nextStep": "Call the intake line Monday through Friday, 9 a.m. to noon, to ask about funds and screening.",
       "eligibility": [
@@ -104,6 +114,12 @@
       "sourceUrl": "https://www.dallascounty.org/departments/dchhs/human-services/welfare-assist.php",
       "sourceLabel": "Dallas County Welfare Assistance",
       "phone": "214-819-1800",
+      "location": {
+        "kind": "verified_address",
+        "label": "2377 N. Stemmons Freeway, 2nd Floor, Suite 200, Dallas, TX 75207",
+        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=2377%20N.%20Stemmons%20Freeway%20Dallas%20TX%2075207",
+        "note": "Appointments are required; call before visiting."
+      },
       "verificationNote": "The County publishes an appointment number and eligibility criteria. Confirm current funds with intake.",
       "nextStep": "Call to ask about funding and schedule an eligibility appointment.",
       "eligibility": [
@@ -149,6 +165,11 @@
       "sourceUrl": "https://www.dallascounty.org/departments/dchhs/human-services/ceap.php",
       "sourceLabel": "Dallas County energy assistance",
       "phone": "214-819-1848",
+      "location": {
+        "kind": "phone_only",
+        "label": "Appointment by phone",
+        "note": "Call the County before visiting; the catalog does not publish a confirmed walk-in address for this program."
+      },
       "verificationNote": "The County listed the program as open by appointment. Its 2026 document checklist gives a processing estimate of 4–6 weeks.",
       "nextStep": "Call for an appointment. The County’s 2026 checklist estimates 4–6 weeks for processing. If a shutoff is imminent, also contact your utility provider.",
       "eligibility": [
@@ -175,6 +196,7 @@
       "provider": "Housing Forward / All Neighbors Coalition",
       "category": "shelter",
       "kind": "referral",
+      "referralFlow": "outbound_navigation",
       "immediate": true,
       "serviceTypes": [
         "shelter"
@@ -213,6 +235,7 @@
       "provider": "Housing Forward / All Neighbors Coalition",
       "category": "shelter",
       "kind": "referral",
+      "referralFlow": "outbound_navigation",
       "serviceTypes": [
         "youth"
       ],
@@ -250,6 +273,7 @@
       "provider": "Texas Health and Human Services",
       "category": "general",
       "kind": "referral",
+      "referralFlow": "outbound_navigation",
       "serviceTypes": [
         "general"
       ],
@@ -283,6 +307,7 @@
       "provider": "2-1-1 Texas",
       "category": "moving",
       "kind": "referral",
+      "referralFlow": "outbound_navigation",
       "serviceTypes": [
         "moving"
       ],
@@ -412,6 +437,12 @@
       "sourceUrl": "https://legalaidtx.org/locations/dallas/",
       "sourceLabel": "Legal Aid Dallas clinic schedules",
       "phone": "469-694-2258",
+      "location": {
+        "kind": "verified_address",
+        "label": "1515 Main St., Dallas, TX 75201",
+        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=1515%20Main%20St%20Dallas%20TX%2075201",
+        "note": "The provider lists multiple clinics; check the current schedule before visiting."
+      },
       "verificationNote": "The provider publishes schedules for multiple Dallas County eviction clinics.",
       "nextStep": "Check the clinic schedule or call the clinic line. If you have a hearing date, mention it when you contact them.",
       "eligibility": [
@@ -435,6 +466,7 @@
       "provider": "City of Dallas",
       "category": "general",
       "kind": "referral",
+      "referralFlow": "outbound_navigation",
       "serviceTypes": [
         "shelter",
         "legal"
@@ -551,6 +583,7 @@
       "provider": "The National Domestic Violence Hotline",
       "category": "shelter",
       "kind": "referral",
+      "referralFlow": "outbound_navigation",
       "serviceTypes": [
         "safety"
       ],
@@ -583,6 +616,7 @@
       "provider": "U.S. Department of Veterans Affairs",
       "category": "housing",
       "kind": "referral",
+      "referralFlow": "outbound_navigation",
       "serviceTypes": [
         "veteran"
       ],
@@ -616,6 +650,7 @@
       "provider": "Texas Department of Housing and Community Affairs",
       "category": "housing",
       "kind": "referral",
+      "referralFlow": "outbound_navigation",
       "serviceTypes": [
         "accessible"
       ],
@@ -649,6 +684,7 @@
     "provider": "United Way 211",
     "category": "general",
     "kind": "referral",
+    "referralFlow": "outbound_navigation",
     "serviceTypes": [
       "general"
     ],

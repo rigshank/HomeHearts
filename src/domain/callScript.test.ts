@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DALLAS_PROGRAMS, NATIONAL_211 } from '../data/programs';
-import { buildCallScript } from './callScript';
+import { buildCallScript, getReferralQuestion } from './callScript';
 import { IntakeProfile } from './types';
 
 const checked = new Date('2026-11-13T18:00:00Z');
@@ -47,6 +47,13 @@ describe('buildCallScript', () => {
     expect(questions.join(' ')).not.toContain('eligibility requirements');
     expect(questions[questions.length - 1]).toBe('What should I do next, and who should I follow up with?');
     expect(questions.join(' ')).not.toContain('after I apply');
+  });
+
+  it('distinguishes outbound referrals from inbound prerequisites and unknown flows', () => {
+    const referral = find('texas-211');
+    expect(getReferralQuestion({ ...referral, referralFlow: 'outbound_navigation' })).toContain('Who can you refer me to');
+    expect(getReferralQuestion({ ...referral, referralFlow: 'inbound_prerequisite' })).toContain('What referral do I need before applying');
+    expect(getReferralQuestion({ ...referral, referralFlow: 'unknown' })).toContain('Does your intake require a referral');
   });
 
   it('adapts the first question to the program’s intake status', () => {
