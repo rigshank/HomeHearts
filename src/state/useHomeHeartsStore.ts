@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { ComparisonInput, DocumentKind, DocumentRecord, IntakeProfile, PlanTask } from '../domain/types';
 import { getRentIncreaseCents } from '../domain/cost';
+import { formatDueLabel, migratePlanTasks, sortPlanTasks } from '../domain/planning';
 
 type StoreState = {
   intake: IntakeProfile;
@@ -20,9 +21,11 @@ type StoreState = {
   removeDocument: (kind: DocumentKind) => void;
   setDocumentPaperReady: (kind: DocumentKind, ready: boolean) => void;
   setPlanTasks: (tasks: PlanTask[]) => void;
+  setTaskDueDate: (taskId: string, dueAt: string | null) => void;
   toggleTask: (taskId: string) => void;
   skipTask: (taskId: string) => void;
-  rescheduleTask: (taskId: string) => void;
+  restoreTask: (taskId: string) => void;
+  rescheduleTask: (taskId: string, dueAt: string | null) => void;
   resetProgress: () => void;
 };
 
@@ -58,10 +61,12 @@ export const useHomeHeartsStore = create<StoreState>()(persist((set) => ({
     if (!current && !ready) return state;
     return { documents: { ...state.documents, [kind]: { ...current, kind, state: current?.state === 'uploaded' ? 'uploaded' : 'missing', paperReady: ready, updatedAt: new Date().toISOString() } } };
   }),
-  setPlanTasks: (planTasks) => set({ planTasks }),
-  toggleTask: (taskId) => set((state) => ({ planTasks: state.planTasks.map((task) => task.id === taskId ? { ...task, status: task.status === 'done' ? 'todo' : 'done' } : task) })),
+  setPlanTasks: (planTasks) => set({ planTasks: sortPlanTasks(migratePlanTasks(planTasks)) }),
+  setTaskDueDate: (taskId, dueAt) => set((state) => ({ planTasks: sortPlanTasks(state.planTasks.map((task) => task.id === taskId ? { ...task, dueAt, dueLabel: formatDueLabel(dueAt) } : task)) })),
+  toggleTask: (taskId) => set((state) => ({ planTasks: sortPlanTasks(state.planTasks.map((task) => task.id === taskId ? { ...task, status: task.status === 'done' ? 'todo' : task.status === 'skipped' ? 'todo' : 'done' } : task)) })),
   skipTask: (taskId) => set((state) => ({ planTasks: state.planTasks.map((task) => task.id === taskId ? { ...task, status: 'skipped' } : task) })),
-  rescheduleTask: (taskId) => set((state) => ({ planTasks: state.planTasks.map((task) => task.id === taskId ? { ...task, dueLabel: task.dueLabel === 'Today' ? 'Tomorrow' : task.dueLabel === 'Tomorrow' ? 'This week' : 'Next week' } : task) })),
+  restoreTask: (taskId) => set((state) => ({ planTasks: state.planTasks.map((task) => task.id === taskId && task.status === 'skipped' ? { ...task, status: 'todo' } : task) })),
+  rescheduleTask: (taskId, dueAt) => set((state) => ({ planTasks: sortPlanTasks(state.planTasks.map((task) => task.id === taskId ? { ...task, dueAt, dueLabel: formatDueLabel(dueAt) } : task)) })),
   resetProgress: () => set({ intake: defaultIntake, comparison: defaultComparison, comparisonIsExample: true, selectedProgramId: null, savedPlanProgramId: null, documents: {}, planTasks: [] }),
 }), { name: 'homehearts-progress-v1', storage: createJSONStorage(() => AsyncStorage), partialize: (state) => ({ intake: state.intake, comparison: state.comparison, comparisonIsExample: state.comparisonIsExample, selectedProgramId: state.selectedProgramId, savedPlanProgramId: state.savedPlanProgramId, documents: Object.fromEntries(Object.entries(state.documents).map(([key, record]) => [key, record?.storageMode === 'supabase_private' ? record : { ...record, state: 'missing', localUri: undefined } ])), planTasks: state.planTasks }) }));
 
