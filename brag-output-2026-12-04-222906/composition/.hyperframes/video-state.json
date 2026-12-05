@@ -1,0 +1,283 @@
+{
+  "version": 1,
+  "historyId": "5fcee1c2-507a-4a8e-9c87-f55a9e34c8ce",
+  "currentRevision": "53b574ff-34cc-4d54-ad65-2e58109be6f8",
+  "pendingChanges": false,
+  "files": {
+    "assets/images/compare-screen.png": {
+      "hash": "671b2f8d988d92b5d65eac6b3c7cd3c1afbc6df6bd4e51990b6b043321c93db2",
+      "content": "/Users/abhijithutla/.cache/hyperframes/history/5fcee1c2-507a-4a8e-9c87-f55a9e34c8ce/blobs/67/671b2f8d988d92b5d65eac6b3c7cd3c1afbc6df6bd4e51990b6b043321c93db2"
+    },
+    "assets/images/home-logo.png": {
+      "hash": "119462bb78eb240a65c869fc067ee599639b3cb5a41953f25c07b17d2a8c7e0f",
+      "content": "/Users/abhijithutla/.cache/hyperframes/history/5fcee1c2-507a-4a8e-9c87-f55a9e34c8ce/blobs/11/119462bb78eb240a65c869fc067ee599639b3cb5a41953f25c07b17d2a8c7e0f"
+    },
+    "assets/sfx/impactBell_heavy_000.ogg": {
+      "hash": "94b8bb5f2d43ab65e4bcc32b28562416e9bc2c51d9fd4be1e333660ee52f977f",
+      "content": "/Users/abhijithutla/.cache/hyperframes/history/5fcee1c2-507a-4a8e-9c87-f55a9e34c8ce/blobs/94/94b8bb5f2d43ab65e4bcc32b28562416e9bc2c51d9fd4be1e333660ee52f977f"
+    },
+    "assets/sfx/interface/click_001.ogg": {
+      "hash": "ccfb7fa0cccdd9faec0eb16033c732b1e308d139d80f799161495d58f7adcdb9",
+      "content": "/Users/abhijithutla/.cache/hyperframes/history/5fcee1c2-507a-4a8e-9c87-f55a9e34c8ce/blobs/cc/ccfb7fa0cccdd9faec0eb16033c732b1e308d139d80f799161495d58f7adcdb9"
+    },
+    "assets/sfx/interface/drop_001.ogg": {
+      "hash": "692ee3a6f1821402ca649ff735bee9591dc4846c8098fc7d6a90fd15fa57c1af",
+      "content": "/Users/abhijithutla/.cache/hyperframes/history/5fcee1c2-507a-4a8e-9c87-f55a9e34c8ce/blobs/69/692ee3a6f1821402ca649ff735bee9591dc4846c8098fc7d6a90fd15fa57c1af"
+    },
+    "hyperframes.json": {
+      "hash": "7760693dcdca6a31fffd9ed53b7fe9b4d7877089b1778edc5a5de0cb4bac517d",
+      "content": "/Users/abhijithutla/.cache/hyperframes/history/5fcee1c2-507a-4a8e-9c87-f55a9e34c8ce/blobs/77/7760693dcdca6a31fffd9ed53b7fe9b4d7877089b1778edc5a5de0cb4bac517d"
+    },
+    "index.html": {
+      "hash": "a954597fbfed2f7bf90932238863eaa967203e5c36f6408847952a25736c0b87",
+      "content": "/Users/abhijithutla/.cache/hyperframes/history/5fcee1c2-507a-4a8e-9c87-f55a9e34c8ce/blobs/a9/a954597fbfed2f7bf90932238863eaa967203e5c36f6408847952a25736c0b87"
+    },
+    "assets/music/happy-beats-business-moves-vol-1-by-ende-dot-app.mp3": {
+      "hash": "aa56ab1cdcbef6b05566c6a7c114323078580ccf6a740a9e6c6b6c4b40b4389f",
+      "content": "/Users/abhijithutla/.cache/hyperframes/history/5fcee1c2-507a-4a8e-9c87-f55a9e34c8ce/blobs/aa/aa56ab1cdcbef6b05566c6a7c114323078580ccf6a740a9e6c6b6c4b40b4389f"
+    }
+  },
+  "revisions": {
+    "53b574ff-34cc-4d54-ad65-2e58109be6f8": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1796445410008,
+      "endedAt": 1796445410009,
+      "files": {
+        "index.html": {
+          "before": "/Users/abhijithutla/.cache/hyperframes/history/5fcee1c2-507a-4a8e-9c87-f55a9e34c8ce/blobs/f3/f3ed298ea8eaa4223594b8ffa428f34ca512de2ca6100045769b3fccdfda939b",
+          "after": "/Users/abhijithutla/.cache/hyperframes/history/5fcee1c2-507a-4a8e-9c87-f55a9e34c8ce/blobs/a9/a954597fbfed2f7bf90932238863eaa967203e5c36f6408847952a25736c0b87"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": {
+      "revision": "53b574ff-34cc-4d54-ad65-2e58109be6f8",
+      "id": "ae277c56-06f3-40bf-8ced-84f5d5e29a9f"
+    },
+    "revisions": {
+      "53b574ff-34cc-4d54-ad65-2e58109be6f8": [
+        {
+          "id": "ae277c56-06f3-40bf-8ced-84f5d5e29a9f",
+          "scope": "project",
+          "report": "/Users/abhijithutla/UTD_Fall2026/HCI/HomeHearts_DP4/brag-output-2026-12-04-222906/composition/.hyperframes/artifacts/checks/ae277c56-06f3-40bf-8ced-84f5d5e29a9f.json",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1796445416137,
+          "contentHash": "4dc196be7bf67e56e49d1f2db46d960d303a225b710ea47bf30a1cd092e9a85a",
+          "revision": "53b574ff-34cc-4d54-ad65-2e58109be6f8",
+          "inputFingerprint": "bf1bd9f36bd8821449af0231cc8965beab3bf2d0983303707ebb5dfe750aa300",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": [
+      {
+        "id": "b91dc692-991e-4476-8f8c-6b777465ec8a",
+        "scope": "project",
+        "report": "/Users/abhijithutla/UTD_Fall2026/HCI/HomeHearts_DP4/brag-output-2026-12-04-222906/composition/.hyperframes/artifacts/checks/b91dc692-991e-4476-8f8c-6b777465ec8a.json",
+        "metadata": {
+          "ok": false,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 45000,
+            "cache": true,
+            "contrast": true,
+            "craft": true,
+            "strict": false,
+            "snapshots": false,
+            "safeZones": [
+              "tiktok",
+              "reels",
+              "shorts"
+            ],
+            "browserGpuMode": "auto",
+            "includeUnmounted": false
+          }
+        },
+        "createdAt": 1796445310017,
+        "contentHash": "9ef9aae5e0cff2ccf298e64bd3eb85a1db2e1778aee50aca0a8d288aba48144f",
+        "revision": null,
+        "inputFingerprint": "e7e34d0ac2a850e258c4a57d80c4ab207556f86625d29f64ea66cd5a3b6c868b",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "snapshots": {
+    "latest": {
+      "revision": "53b574ff-34cc-4d54-ad65-2e58109be6f8",
+      "id": "39261e84-42f4-4b68-a932-7821c5b639b4-5"
+    },
+    "revisions": {
+      "53b574ff-34cc-4d54-ad65-2e58109be6f8": [
+        {
+          "scope": "full",
+          "id": "39261e84-42f4-4b68-a932-7821c5b639b4-0",
+          "image": "/Users/abhijithutla/UTD_Fall2026/HCI/HomeHearts_DP4/brag-output-2026-12-04-222906/composition/.hyperframes/artifacts/snapshots/5a698d35-4127-43fb-af0e-5db31f0bc837/frame-00-at-1s.png",
+          "time": 1,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1796445450244,
+          "contentHash": "46162eab6b4f8b4a1c5211baf81882d736f2e705f50c4f5c1629e34eb480009a",
+          "revision": "53b574ff-34cc-4d54-ad65-2e58109be6f8",
+          "inputFingerprint": "bf1bd9f36bd8821449af0231cc8965beab3bf2d0983303707ebb5dfe750aa300",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "39261e84-42f4-4b68-a932-7821c5b639b4-1",
+          "image": "/Users/abhijithutla/UTD_Fall2026/HCI/HomeHearts_DP4/brag-output-2026-12-04-222906/composition/.hyperframes/artifacts/snapshots/5a698d35-4127-43fb-af0e-5db31f0bc837/frame-01-at-5s.png",
+          "time": 5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1796445450244,
+          "contentHash": "22ae666b63a38f1b5dabc9ccd40a9941863db23a980a035e55e88f592f8ebba0",
+          "revision": "53b574ff-34cc-4d54-ad65-2e58109be6f8",
+          "inputFingerprint": "bf1bd9f36bd8821449af0231cc8965beab3bf2d0983303707ebb5dfe750aa300",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "39261e84-42f4-4b68-a932-7821c5b639b4-2",
+          "image": "/Users/abhijithutla/UTD_Fall2026/HCI/HomeHearts_DP4/brag-output-2026-12-04-222906/composition/.hyperframes/artifacts/snapshots/5a698d35-4127-43fb-af0e-5db31f0bc837/frame-02-at-10s.png",
+          "time": 10,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1796445450244,
+          "contentHash": "c97d9f0ccbbefd3ced6bb5e3a292e36d3ab842e6db6ac731f3951046558e6887",
+          "revision": "53b574ff-34cc-4d54-ad65-2e58109be6f8",
+          "inputFingerprint": "bf1bd9f36bd8821449af0231cc8965beab3bf2d0983303707ebb5dfe750aa300",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "39261e84-42f4-4b68-a932-7821c5b639b4-3",
+          "image": "/Users/abhijithutla/UTD_Fall2026/HCI/HomeHearts_DP4/brag-output-2026-12-04-222906/composition/.hyperframes/artifacts/snapshots/5a698d35-4127-43fb-af0e-5db31f0bc837/frame-03-at-14s.png",
+          "time": 14,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1796445450244,
+          "contentHash": "7cd4958218a1c6402371ffb65f6a766bbcf6956be0ee537c5386a5997cc16aed",
+          "revision": "53b574ff-34cc-4d54-ad65-2e58109be6f8",
+          "inputFingerprint": "bf1bd9f36bd8821449af0231cc8965beab3bf2d0983303707ebb5dfe750aa300",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "39261e84-42f4-4b68-a932-7821c5b639b4-4",
+          "image": "/Users/abhijithutla/UTD_Fall2026/HCI/HomeHearts_DP4/brag-output-2026-12-04-222906/composition/.hyperframes/artifacts/snapshots/5a698d35-4127-43fb-af0e-5db31f0bc837/frame-04-at-18s.png",
+          "time": 18,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1796445450244,
+          "contentHash": "e14fe23840e2f3b15bd1a20eedf2a41a3cc90f25968b99a4b35559d7ecee2a66",
+          "revision": "53b574ff-34cc-4d54-ad65-2e58109be6f8",
+          "inputFingerprint": "bf1bd9f36bd8821449af0231cc8965beab3bf2d0983303707ebb5dfe750aa300",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "39261e84-42f4-4b68-a932-7821c5b639b4-5",
+          "image": "/Users/abhijithutla/UTD_Fall2026/HCI/HomeHearts_DP4/brag-output-2026-12-04-222906/composition/.hyperframes/artifacts/snapshots/5a698d35-4127-43fb-af0e-5db31f0bc837/frame-05-at-19.75s.png",
+          "time": 19.75,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1796445450245,
+          "contentHash": "86e33457b70422af10971fb926669848cd4ad44154507d8e4f55964ab60eaff5",
+          "revision": "53b574ff-34cc-4d54-ad65-2e58109be6f8",
+          "inputFingerprint": "bf1bd9f36bd8821449af0231cc8965beab3bf2d0983303707ebb5dfe750aa300",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "491d5bf7-6122-4dea-a514-cfcafa8eb54a",
+      "completedAt": 1796445579091,
+      "output": "/Users/abhijithutla/UTD_Fall2026/HCI/HomeHearts_DP4/brag-output-2026-12-04-222906/brag.mp4",
+      "status": "completed",
+      "revision": "53b574ff-34cc-4d54-ad65-2e58109be6f8"
+    },
+    "retainedRevisions": [
+      "53b574ff-34cc-4d54-ad65-2e58109be6f8"
+    ]
+  },
+  "pendingArtifactCleanup": []
+}

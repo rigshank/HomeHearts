@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --canvas: #f8f7fb;
+        --surface: #ffffff;
+        --ink: #211f2b;
+        --muted: #746f80;
+        --primary: #6c4ee3;
+        --primary-dark: #5037b4;
+        --primary-soft: #eee9ff;
+        --brand: #1685e5;
+        --coral: #ff7766;
+        --success: #2b8c6b;
+        --lavender: #dcd1ff;
+        --shadow: rgba(48, 37, 80, 0.15);
+        --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", Arial, sans-serif;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; margin: 0; overflow: hidden; background: var(--canvas); }
+      body { font-family: var(--font); color: var(--ink); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--canvas); }
+      .scene { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: hidden; }
+      .clip { position: absolute; }
+      .ambient { position: absolute; border-radius: 50%; filter: blur(2px); opacity: .65; pointer-events: none; }
+      .ambient.a { width: 850px; height: 420px; left: -150px; top: 110px; background: #e9e0ff; transform: rotate(-7deg); }
+      .ambient.b { width: 900px; height: 380px; left: 360px; top: 560px; background: #f0eaff; transform: rotate(8deg); }
+      .ambient.c { width: 960px; height: 430px; left: -230px; top: 1420px; background: #e8ddff; transform: rotate(5deg); }
+      .wave { position: absolute; left: -80px; width: 1240px; height: 180px; border-radius: 50%; border-top: 3px solid rgba(108, 78, 227, .14); transform: rotate(-6deg); }
+      .wave.one { top: 420px; }
+      .wave.two { top: 520px; transform: rotate(7deg); border-top-color: rgba(22, 133, 229, .13); }
+      .wave.three { top: 1440px; transform: rotate(-5deg); border-top-color: rgba(108, 78, 227, .12); }
+
+      .scene-one { padding: 0 80px; text-align: center; }
+      .scene-one .mark { left: 456px; top: 600px; }
+      .scene-one .kicker { left: 0; right: 0; top: 810px; margin: 0; }
+      .scene-one .hero-title { left: 0; right: 0; top: 900px; margin: 0; }
+      .scene-one .halo { width: 520px; height: 520px; left: 280px; top: 560px; border-radius: 50%; background: radial-gradient(circle, rgba(188,162,255,.47), rgba(248,247,251,0) 68%); }
+      .mark { width: 168px; height: 168px; object-fit: cover; border-radius: 48px; box-shadow: 0 24px 64px var(--shadow); border: 1px solid rgba(108,78,227,.2); background: #e8f4ff; }
+      .kicker { margin-top: 42px; color: var(--primary); text-transform: uppercase; font-size: 28px; font-weight: 800; letter-spacing: 5px; }
+      .hero-title { margin: 26px 0 12px; max-width: 880px; font-size: 90px; line-height: .99; letter-spacing: -4px; font-weight: 800; }
+      .hero-subtitle { margin: 0; color: var(--muted); font-size: 42px; line-height: 1.15; font-weight: 600; }
+      .bottom-quiet { left: 0; right: 0; bottom: 220px; text-align: center; color: var(--muted); font-size: 22px; letter-spacing: 1px; }
+
+      .scene-two { padding: 88px 64px; }
+      .topline { left: 88px; right: 64px; top: 200px; height: 76px; display: flex; align-items: center; gap: 18px; }
+      .topline .mini-mark { width: 62px; height: 62px; object-fit: cover; border-radius: 18px; border: 1px solid rgba(108,78,227,.2); }
+      .topline .brand-name { font-size: 34px; font-weight: 800; letter-spacing: -1.2px; }
+      .home-heading { left: 88px; top: 360px; }
+      .home-heading .kicker { margin: 0 0 22px; font-size: 22px; letter-spacing: 4px; }
+      .home-heading h2 { margin: 0; font-size: 72px; line-height: 1; letter-spacing: -3px; }
+      .home-card { left: 64px; top: 600px; width: 952px; height: 610px; border-radius: 46px; overflow: hidden; background: linear-gradient(135deg, #4b2ac1 0%, #7650e8 58%, #b99cff 100%); box-shadow: 0 28px 70px rgba(80,55,180,.28); color: #fff; }
+      .home-card .glow { position: absolute; width: 620px; height: 420px; right: -100px; bottom: -160px; border-radius: 50%; background: radial-gradient(circle, rgba(255,229,180,.65), rgba(255,229,180,0) 67%); }
+      .home-card .rings { position: absolute; right: -150px; top: -50px; width: 680px; height: 680px; border: 2px solid rgba(255,255,255,.16); border-radius: 50%; box-shadow: 0 0 0 80px rgba(255,255,255,.04), 0 0 0 160px rgba(255,255,255,.035); }
+      .home-card .heart { left: 58px; top: 56px; width: 92px; height: 92px; border: 2px solid rgba(255,255,255,.55); border-radius: 28px; display: flex; align-items: center; justify-content: center; font-size: 46px; }
+      .home-card h3 { left: 58px; top: 214px; margin: 0; font-size: 66px; letter-spacing: -2.8px; line-height: 1; }
+      .home-card p { left: 62px; top: 308px; margin: 0; font-size: 32px; opacity: .88; }
+      .arrow { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #fff; color: var(--primary); font-weight: 800; }
+      .home-card .arrow { left: 60px; bottom: 52px; width: 80px; height: 80px; font-size: 44px; }
+      .tools-label { left: 88px; top: 1320px; text-transform: uppercase; color: var(--muted); letter-spacing: 4px; font-size: 22px; font-weight: 800; }
+      .tool { top: 1410px; width: 452px; height: 270px; padding: 30px; border-radius: 34px; border: 2px solid #dcd0ff; background: rgba(255,255,255,.74); box-shadow: 0 14px 34px rgba(48,37,80,.07); }
+      .tool.compare { left: 64px; }
+      .tool.plan { left: 564px; }
+      .tool .tool-icon { width: 70px; height: 70px; border-radius: 22px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 33px; font-weight: 800; }
+      .tool h4 { margin: 34px 0 0; font-size: 38px; line-height: 1; letter-spacing: -1.5px; }
+      .tool .arrow { position: absolute; right: 26px; top: 28px; width: 60px; height: 60px; font-size: 32px; }
+
+      .scene-three { background: #ebe8f6; padding-top: 82px; }
+      .scene-three .section-label { left: 88px; top: 220px; color: var(--primary); text-transform: uppercase; letter-spacing: 4px; font-size: 22px; font-weight: 800; }
+      .scene-three h2 { left: 88px; top: 270px; margin: 0; font-size: 60px; letter-spacing: -2.8px; }
+      .compare-frame { left: 172px; top: 390px; width: 736px; height: 1547px; border-radius: 60px; background: #17151d; padding: 18px; box-shadow: 0 40px 100px rgba(48,37,80,.34); }
+      .compare-frame img { width: 700px; height: 1511px; border-radius: 46px; object-fit: cover; display: block; }
+      .compare-frame .shine { position: absolute; left: 18px; top: 18px; width: 700px; height: 1511px; border-radius: 46px; background: linear-gradient(120deg, rgba(255,255,255,.18), transparent 18%, transparent 72%, rgba(255,255,255,.1)); pointer-events: none; }
+      .toggle-callout { left: 92px; top: 1185px; width: 330px; padding: 20px 24px; border-radius: 26px; background: var(--primary); color: #fff; font-size: 25px; font-weight: 800; box-shadow: 0 14px 32px rgba(80,55,180,.28); }
+
+      .scene-four { padding: 0 64px; }
+      .scene-four .eyebrow { left: 64px; top: 270px; color: var(--primary); text-transform: uppercase; letter-spacing: 4px; font-size: 24px; font-weight: 800; }
+      .scene-four h2 { left: 64px; top: 325px; margin: 0; font-size: 72px; line-height: 1; letter-spacing: -3px; }
+      .plan-card { left: 64px; top: 560px; width: 952px; min-height: 620px; border-radius: 42px; background: rgba(255,255,255,.92); border: 2px solid #e4dfec; box-shadow: 0 28px 70px rgba(48,37,80,.11); padding: 56px; }
+      .plan-card .check { width: 94px; height: 94px; border-radius: 30px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 52px; font-weight: 800; }
+      .plan-card h3 { margin: 36px 0 10px; font-size: 52px; letter-spacing: -2px; }
+      .plan-card p { margin: 0; color: var(--muted); font-size: 30px; font-weight: 600; }
+      .plan-card .progress-label { margin-top: 88px; display: flex; justify-content: space-between; color: var(--muted); font-size: 26px; font-weight: 700; }
+      .progress { height: 24px; margin-top: 18px; border-radius: 999px; background: #e9e3fa; overflow: hidden; }
+      .progress span { display: block; width: 24%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), #9b7dff); }
+      .privacy { left: 64px; top: 1300px; width: 952px; padding: 30px 36px; border-radius: 28px; background: #eaf7f1; color: var(--success); font-size: 28px; font-weight: 800; }
+      .privacy small { display: block; margin-top: 8px; color: #4f7a69; font-size: 22px; font-weight: 600; }
+
+      .scene-five { text-align: center; padding: 0 80px; }
+      .scene-five .ring { width: 460px; height: 460px; left: 310px; top: 580px; border-radius: 50%; background: radial-gradient(circle, rgba(188,162,255,.58), rgba(248,247,251,0) 68%); }
+      .scene-five .mark { left: 447px; top: 600px; width: 186px; height: 186px; }
+      .outro-title { left: 0; right: 0; top: 850px; margin: 0; font-size: 82px; line-height: .98; letter-spacing: -3.5px; }
+      .outro-sub { left: 0; right: 0; top: 970px; margin: 0; color: var(--primary); font-size: 34px; font-weight: 800; letter-spacing: 3px; }
+      .credit { left: 0; right: 0; bottom: 80px; text-align: center; color: var(--muted); font-size: 18px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="1080" data-height="1920" class="clip">
+      <div class="ambient a" data-layout-ignore></div><div class="ambient b" data-layout-ignore></div><div class="ambient c" data-layout-ignore></div>
+      <div class="wave one" data-layout-ignore></div><div class="wave two" data-layout-ignore></div><div class="wave three" data-layout-ignore></div>
+
+      <section class="scene scene-one clip" data-start="0" data-duration="3.5" data-track-index="0">
+        <div class="halo"></div>
+        <img class="mark clip" data-start="0.2" data-duration="3.3" data-track-index="1" src="assets/images/home-logo.png" alt="HomeHearts mark" />
+        <div class="kicker clip" data-start="0.75" data-duration="2.75" data-track-index="1">A calmer way forward</div>
+        <h1 class="hero-title clip" data-start="1.15" data-duration="2.35" data-track-index="1">How can we help?</h1>
+        <div class="bottom-quiet clip" data-start="2.2" data-duration="1.3" data-track-index="1">Housing help for the next step.</div>
+      </section>
+
+      <section class="scene scene-two clip" data-start="3.5" data-duration="4" data-track-index="0">
+        <div class="topline clip" data-start="3.6" data-duration="3.9" data-track-index="1"><img class="mini-mark" src="assets/images/home-logo.png" alt="" /><div class="brand-name">HomeHearts</div></div>
+        <div class="home-heading clip" data-start="3.75" data-duration="3.75" data-track-index="1"><div class="kicker">A calmer way forward</div><h2>Start where you are.</h2></div>
+        <div class="home-card clip" data-start="4.15" data-duration="3.35" data-track-index="1"><div class="rings"></div><div class="glow"></div><div class="heart">♡</div><h3>Find help now</h3><p>3 quick questions</p><div class="arrow">→</div></div>
+        <div class="tools-label clip" data-start="5.55" data-duration="1.95" data-track-index="2">Quick tools</div>
+        <div class="tool compare clip" data-start="5.8" data-duration="1.7" data-track-index="2"><div class="tool-icon">⌁</div><h4>Compare<br />costs</h4><div class="arrow">→</div></div>
+        <div class="tool plan clip" data-start="6.05" data-duration="1.45" data-track-index="2"><div class="tool-icon">✓</div><h4>Open my<br />plan</h4><div class="arrow">→</div></div>
+      </section>
+
+      <section class="scene scene-three clip" data-start="7.5" data-duration="5" data-track-index="0">
+        <div class="section-label clip" data-start="7.6" data-duration="4.9" data-track-index="1">A clear comparison</div>
+        <h2 class="clip" data-start="7.95" data-duration="4.55" data-track-index="1">Stay or move?</h2>
+        <div class="compare-frame clip" data-start="8.15" data-duration="4.35" data-track-index="1"><img src="assets/images/compare-screen.png" alt="Actual HomeHearts compare screen" /><div class="shine"></div></div>
+        <div class="toggle-callout clip" data-start="9.3" data-duration="3.0" data-track-index="2">Choose your horizon</div>
+      </section>
+
+      <section class="scene scene-four clip" data-start="12.5" data-duration="4" data-track-index="0">
+        <div class="eyebrow clip" data-start="12.65" data-duration="3.85" data-track-index="1">A next step, kept close</div>
+        <h2 class="clip" data-start="12.95" data-duration="3.55" data-track-index="1">Keep going.</h2>
+        <div class="plan-card clip" data-start="13.25" data-duration="3.25" data-track-index="1"><div class="check">✓</div><h3>Continue your plan</h3><p>One place for your saved next steps.</p><div class="progress-label"><span>0 of 6 steps</span><span>Ready when you are</span></div><div class="progress"><span></span></div></div>
+        <div class="privacy clip" data-start="14.45" data-duration="2.05" data-track-index="2">Private on this device<small>Your plan stays close while you decide.</small></div>
+      </section>
+
+      <section class="scene scene-five clip" data-start="16.5" data-duration="3.5" data-track-index="0">
+        <div class="ring"></div>
+        <img class="mark clip" data-start="16.7" data-duration="3.3" data-track-index="1" src="assets/images/home-logo.png" alt="HomeHearts mark" />
+        <h2 class="outro-title clip" data-start="17.05" data-duration="2.95" data-track-index="1">HomeHearts</h2>
+        <p class="outro-sub clip" data-start="17.55" data-duration="2.45" data-track-index="1">One step at a time.</p>
+        <div class="credit clip" data-start="18.2" data-duration="1.8" data-track-index="1">Dallas-first housing help</div>
+      </section>
+
+      <audio id="music" data-start="0" data-duration="20" data-track-index="10" data-volume="0.25" src="assets/music/happy-beats-business-moves-vol-1-by-ende-dot-app.mp3"></audio>
+      <audio id="heroSfx" data-start="4.12" data-duration="0.11" data-track-index="11" data-volume="0.32" src="assets/sfx/interface/drop_001.ogg"></audio>
+      <audio id="toggleSfx" data-start="8.48" data-duration="0.10" data-track-index="11" data-volume="0.22" src="assets/sfx/interface/click_001.ogg"></audio>
+      <audio id="outroSfx" data-start="17.48" data-duration="1.0" data-track-index="11" data-volume="0.18" src="assets/sfx/impactBell_heavy_000.ogg"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const enter = (selector, at, from = { opacity: 0, y: 28, filter: "blur(8px)" }, to = { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "power3.out" }) => tl.fromTo(selector, from, to, at);
+      const leave = (selector, at) => tl.to(selector, { opacity: 0, y: -18, filter: "blur(5px)", duration: 0.35, ease: "power2.in" }, at);
+      tl.set(".scene", { opacity: 0 });
+      tl.set(".scene-one", { opacity: 1 }, 0);
+      enter(".scene-one .mark", 0.2, { opacity: 0, scale: 0.86, y: 12, filter: "blur(10px)" }, { opacity: 1, scale: 1, y: 0, filter: "blur(0px)", duration: 0.55, ease: "back.out(1.4)" });
+      enter(".scene-one .kicker", 0.72);
+      enter(".scene-one .hero-title", 1.08, { opacity: 0, y: 32, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power3.out" });
+      enter(".scene-one .bottom-quiet", 2.05, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" });
+      tl.to(".scene-one", { opacity: 0, duration: 0.42, ease: "power2.inOut" }, 3.15);
+      tl.set(".scene-two", { opacity: 1 }, 3.48);
+      enter(".scene-two .topline", 3.6, { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" });
+      enter(".scene-two .home-heading", 3.78);
+      enter(".scene-two .home-card", 4.05, { opacity: 0, y: 50, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.62, ease: "power3.out" });
+      enter(".scene-two .tools-label", 5.45, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.35, ease: "power2.out" });
+      enter(".scene-two .tool.compare", 5.72, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" });
+      enter(".scene-two .tool.plan", 5.94, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" });
+      tl.to(".scene-two", { opacity: 0, duration: 0.42, ease: "power2.inOut" }, 7.12);
+      tl.set(".scene-three", { opacity: 1 }, 7.48);
+      enter(".scene-three .section-label", 7.62, { opacity: 0, x: -22 }, { opacity: 1, x: 0, duration: 0.35, ease: "power2.out" });
+      enter(".scene-three h2", 7.9);
+      enter(".scene-three .compare-frame", 8.08, { opacity: 0, y: 54, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: "power3.out" });
+      enter(".toggle-callout", 9.28, { opacity: 0, x: -28 }, { opacity: 1, x: 0, duration: 0.42, ease: "power3.out" });
+      tl.to(".scene-three", { opacity: 0, duration: 0.42, ease: "power2.inOut" }, 12.05);
+      tl.set(".scene-four", { opacity: 1 }, 12.46);
+      enter(".scene-four .eyebrow", 12.62, { opacity: 0, x: -22 }, { opacity: 1, x: 0, duration: 0.35, ease: "power2.out" });
+      enter(".scene-four h2", 12.9);
+      enter(".scene-four .plan-card", 13.18, { opacity: 0, y: 46, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.62, ease: "power3.out" });
+      enter(".privacy", 14.38, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" });
+      tl.to(".scene-four", { opacity: 0, duration: 0.42, ease: "power2.inOut" }, 16.08);
+      tl.set(".scene-five", { opacity: 1 }, 16.46);
+      enter(".scene-five .mark", 16.66, { opacity: 0, scale: 0.86, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.55, ease: "back.out(1.4)" });
+      enter(".scene-five .outro-title", 17.02, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" });
+      enter(".scene-five .outro-sub", 17.45, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" });
+      enter(".scene-five .credit", 18.05, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.32, ease: "power2.out" });
+      window.__timelines.main = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
