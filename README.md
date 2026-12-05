@@ -60,6 +60,7 @@ For a simulator or emulator, follow Expo's [iOS Simulator setup](https://docs.ex
 1. **Compare costs.** From Home, choose **Compare costs**. Enter current rent, rent after the increase, upfront moving costs, and monthly rent after moving. Toggle between **3 months** and **12 months** to see how the totals change. To estimate a new place, enter a ZIP code and bedroom count under **Planning a move?** and choose **Use as monthly cost after move** to fill in HUD's benchmark rent.
 2. **Find assistance.** Choose **Find help now**, select **Rent went up** and **This week**, and enter `75201` as the ZIP code. Choose **Show my matches**, then open a result for its service area, intake status, eligibility, and official source. Results depend on the issue, ZIP code, and date. Use **Options for later** for closed programs and waitlists.
 3. **Prepare and save a plan.** From that rent search, open **Dallas County Welfare Assistance** and scroll to **Prepare documents**. Add a sample PDF or image, then choose **View plan** to review your checklist. Use **Open call script** to see and copy the sample script. Use sample files for the demo and stop before calling a real provider.
+   From **My plan**, open **Documents** to reuse the same prepared file for another program instead of uploading it again.
 
 ## Troubleshooting
 
@@ -76,7 +77,7 @@ The cost comparison's rent lookup uses [HUD's FY2027 Small Area Fair Market Rent
 
 ZIP-based service areas are approximations based on [U.S. Census relationship files](https://www.census.gov/geographies/reference-files/2020/geo/relationship-files.html). The app offers a 211 directory when you need more options.
 
-The default setup saves plan progress locally. Files picked for the checklist are staged in the app cache for the current session. HomeHearts does not submit an application or send those files to a provider. `.env.example` describes the optional Supabase configuration for developers.
+The default setup saves plan progress, notes, paper-ready status and document metadata locally on the device. Picked files are copied to the app cache and can be reused from **My plan > Documents** until the operating system or app data/cache is cleared. Removing a file removes its document metadata and checklist readiness unless the user explicitly keeps a paper copy marked ready. There is no HomeHearts account or cross-device sync in the default build. HomeHearts does not submit an application or send files to a provider. `.env.example` describes optional private Supabase staging for developers; it is not a completed account feature.
 
 ## Developer checks
 
