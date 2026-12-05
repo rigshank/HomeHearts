@@ -53,6 +53,7 @@ export type ComparisonInput = { monthlyStayCents: number | null; monthlyStayAfte
 export type ComparisonPoint = { month: number; stayCents: number; moveCents: number };
 export type ComparisonResult = { horizonMonths: 3 | 12; stayTotalCents: number; moveTotalCents: number; breakEvenMonth: number | null; verdict: ComparisonVerdict; isReady: boolean; timingAssumption: string; points: ComparisonPoint[]; warnings: string[] };
 export type DocumentRecord = { kind: DocumentKind; state: DocumentUploadState; name?: string; mimeType?: string; sizeBytes?: number; localUri?: string; remotePath?: string; storageMode?: 'local_cache' | 'supabase_private'; updatedAt?: string; errorMessage?: string; paperReady?: boolean };
+export type CallNote = { programId: string; contactPerson: string; callDate: string; outcome: string; nextStep: string; updatedAt: string };
 export type PlanTask = { id: string; title: string; detail: string; dueLabel: string; dueAt?: string | null; status: TaskStatus; source: 'document' | 'call' | 'application' | 'follow_up' };
 
 export const DOCUMENT_LABELS: Record<DocumentKind, string> = {
