@@ -5,6 +5,7 @@ import { CallNote, ComparisonInput, DocumentKind, DocumentRecord, IntakeProfile,
 import { getRentIncreaseCents } from '../domain/cost';
 import { formatDueLabel, migratePlanTasks, sortPlanTasks } from '../domain/planning';
 import { saveProviderCallNote } from '../domain/callNotes';
+import { createSafeStorage } from './safeStorage';
 
 type StoreState = {
   intake: IntakeProfile;
@@ -73,5 +74,5 @@ export const useHomeHeartsStore = create<StoreState>()(persist((set) => ({
   restoreTask: (taskId) => set((state) => ({ planTasks: state.planTasks.map((task) => task.id === taskId && task.status === 'skipped' ? { ...task, status: 'todo' } : task) })),
   rescheduleTask: (taskId, dueAt) => set((state) => ({ planTasks: sortPlanTasks(state.planTasks.map((task) => task.id === taskId ? { ...task, dueAt, dueLabel: formatDueLabel(dueAt) } : task)) })),
   resetProgress: () => set({ intake: defaultIntake, comparison: defaultComparison, comparisonIsExample: true, selectedProgramId: null, savedPlanProgramId: null, documents: {}, callNotes: {}, planTasks: [] }),
-}), { name: 'homehearts-progress-v1', storage: createJSONStorage(() => AsyncStorage), partialize: (state) => ({ intake: state.intake, comparison: state.comparison, comparisonIsExample: state.comparisonIsExample, selectedProgramId: state.selectedProgramId, savedPlanProgramId: state.savedPlanProgramId, documents: Object.fromEntries(Object.entries(state.documents).map(([key, record]) => [key, record?.storageMode === 'supabase_private' ? record : { ...record, state: 'missing', localUri: undefined } ])), callNotes: state.callNotes, planTasks: state.planTasks }) }));
+}), { name: 'homehearts-progress-v1', storage: createJSONStorage(() => createSafeStorage(AsyncStorage)), partialize: (state) => ({ intake: state.intake, comparison: state.comparison, comparisonIsExample: state.comparisonIsExample, selectedProgramId: state.selectedProgramId, savedPlanProgramId: state.savedPlanProgramId, documents: Object.fromEntries(Object.entries(state.documents).map(([key, record]) => [key, record?.storageMode === 'supabase_private' ? record : { ...record, state: 'missing', localUri: undefined } ])), callNotes: state.callNotes, planTasks: state.planTasks }) }));
 
