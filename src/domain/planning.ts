@@ -29,14 +29,16 @@ export function getPlanProgressLabel(readyCount: number, totalCount: number): st
 }
 
 export function reconcileDocumentTasks(program: Program, savedTasks: PlanTask[], documents: Partial<Record<DocumentKind, DocumentRecord>>): PlanTask[] {
-  return createPlanTasks(program).map((task) => {
+  const reconciled = createPlanTasks(program).map((task) => {
     const saved = savedTasks.find((item) => item.id === task.id);
     if (!saved) return task;
     if (task.source !== 'document') return mergeSavedTask(task, saved);
     const kind = task.id.replace(/^doc-/, '') as DocumentKind;
     const ready = isDocumentReady(documents[kind]);
-    return { ...mergeSavedTask(task, saved), status: ready ? 'done' : saved.status === 'done' ? 'todo' : saved.status };
+    const status: PlanTask['status'] = ready ? 'done' : saved.status === 'done' ? 'todo' : saved.status;
+    return { ...mergeSavedTask(task, saved), status };
   });
+  return sortPlanTasks(reconciled);
 }
 
 export function migratePlanTasks(tasks: PlanTask[], now = new Date()): PlanTask[] {

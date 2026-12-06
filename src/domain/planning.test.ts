@@ -46,6 +46,15 @@ describe('createPlanTasks', () => {
     expect(reconcileDocumentTasks(program, saved, paper).find((task) => task.id === 'doc-photo_id')?.status).toBe('done');
   });
 
+  it('keeps reconciliation stable after the store normalizes task order', () => {
+    const program = DALLAS_PROGRAMS[0];
+    const saved = sortPlanTasks(createPlanTasks(program).map((task, index) => index === 0 ? { ...task, status: 'done' as const } : task));
+    const reconciled = reconcileDocumentTasks(program, saved, {});
+    const normalized = sortPlanTasks(reconciled);
+
+    expect(reconcileDocumentTasks(program, normalized, {})).toEqual(normalized);
+  });
+
   it('migrates legacy relative labels to concrete local dates', () => {
     const now = new Date('2026-12-04T10:00:00-06:00');
     const migrated = migratePlanTasks([
