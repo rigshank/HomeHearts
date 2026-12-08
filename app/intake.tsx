@@ -1,16 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
+import { BackHandler, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button, Field, FloatingBack, HText, IssueTile, OptionButton, ProgressBar, Reveal, Screen } from '../src/components/ui';
 import { colors, spacing } from '../src/design/tokens';
 import { getLocationQuestions } from '../src/domain/matching';
 import { COUNTY_LABELS } from '../src/domain/serviceArea';
-import { IssueType, Urgency } from '../src/domain/types';
+import { getConcerns, toggleConcern, URGENCY_OPTIONS } from '../src/domain/intake';
+import { IssueType } from '../src/domain/types';
 import { parseMoneyInput, validateZipInput } from '../src/domain/validation';
 import { useCatalogStore } from '../src/state/useCatalogStore';
 import { useHomeHeartsStore } from '../src/state/useHomeHeartsStore';
 import { getIssueTileColumns } from '../src/components/visualLayout';
+import { getIntakeStep, getRequestedIntakeStep } from '../src/navigation/intake';
+import { goBackSafely } from '../src/navigation/back';
 
 const issues: { value: IssueType; title: string; description: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { value: 'rent_increase', title: 'Rent went up', description: 'I need help staying in my current home.', icon: 'trending-up-outline' },
@@ -25,47 +28,81 @@ const issues: { value: IssueType; title: string; description: string; icon: keyo
   { value: 'veteran', title: 'Veteran housing', description: 'I need veteran-specific housing resources.', icon: 'ribbon-outline' },
   { value: 'youth', title: 'Youth housing', description: 'I need youth-focused support or shelter.', icon: 'people-outline' },
 ];
-const urgencies: { value: Urgency; title: string; description: string }[] = [
-  { value: 'today', title: 'Today', description: 'I need the fastest next step.' }, { value: 'this_week', title: 'This week', description: 'I have a little time, but need a plan.' }, { value: 'this_month', title: 'This month', description: 'I want to get ahead of the problem.' }, { value: 'planning', title: 'I’m planning ahead', description: 'I’m comparing options before I decide.' },
-];
-
 const STEP_TITLES = ['What’s happening?', 'How urgent is it?', 'Where should we look?'];
-const STEP_HINTS = ['Pick the closest fit.', 'We’ll prioritize the next step.', 'Enter the ZIP code where you need help.'];
+const STEP_HINTS = ['Select all that apply, then choose which concern to prioritize.', 'We’ll prioritize the next step.', 'Enter the ZIP code where you need help.'];
 
 export default function IntakeScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const intake = useHomeHeartsStore((state) => state.intake);
+  const concerns = getConcerns(intake);
   const setIntake = useHomeHeartsStore((state) => state.setIntake);
-  const { location, urgent } = useLocalSearchParams<{ location?: string; urgent?: string }>();
-  const [step, setStep] = useState(location === '1' || urgent === '1' ? 2 : 0);
+  const params = useLocalSearchParams<{ step?: string; location?: string; urgent?: string; from?: string }>();
+  const { step: requestedStep, location: requestedLocation, urgent, from } = params;
+  const step = getIntakeStep({ step: requestedStep, location: requestedLocation }, intake);
   const [rentError, setRentError] = useState<string | undefined>();
-  useEffect(() => { if (urgent === '1') setIntake({ issue: 'shelter', urgency: 'today' }); }, [urgent, setIntake]);
+  useEffect(() => {
+    if (urgent === '1' && !getConcerns(useHomeHeartsStore.getState().intake).includes('shelter')) {
+      setIntake({ issue: 'shelter', urgency: 'today' });
+      router.setParams({ step: '2', urgent: undefined });
+    }
+    // Wait for saved answers before normalizing a direct link. Pin an
+    // incomplete link to the first missing question so choosing an answer
+    // cannot unexpectedly advance the user without pressing Continue.
+    const normalizeStep = () => {
+      const safeStep = getIntakeStep({ step: requestedStep, location: requestedLocation }, useHomeHeartsStore.getState().intake);
+      if (safeStep !== getRequestedIntakeStep({ step: requestedStep, location: requestedLocation })) {
+        router.setParams({ step: String(safeStep), location: undefined });
+      }
+    };
+    const unsubscribe = useHomeHeartsStore.persist.onFinishHydration(normalizeStep);
+    if (useHomeHeartsStore.persist.hasHydrated()) normalizeStep();
+    return unsubscribe;
+  }, [router, requestedStep, requestedLocation, urgent, setIntake]);
   const programs = useCatalogStore((state) => state.programs);
   const questions = getLocationQuestions(programs, intake);
   const needsCounty = questions.counties.length > 0;
   const zipValidation = validateZipInput(intake.zipCode);
   const zipError = intake.zipCode.length > 0 && !zipValidation.valid ? zipValidation.error : undefined;
   const canContinue = [
-    Boolean(intake.issue),
+    concerns.length > 0 && Boolean(intake.issue),
     Boolean(intake.urgency),
     zipValidation.valid && (!needsCounty || (Boolean(intake.county) && intake.county !== 'unsure')) &&
       (!questions.askDallasCity || intake.insideDallas === true || intake.insideDallas === false),
   ][step];
   const issueColumns = getIssueTileColumns(width);
 
+  const previousQuestion = useCallback(() => {
+    if (step > 0) router.setParams({ step: String(step - 1), location: undefined });
+    else if (from === 'matches') router.dismissTo('/matches');
+    else goBackSafely(router);
+  }, [router, step, from]);
+
+  useFocusEffect(useCallback(() => {
+    if (Platform.OS !== 'android') return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (step > 0 || from === 'matches' || !router.canGoBack()) {
+        previousQuestion();
+        return true;
+      }
+      return false;
+    });
+    return () => subscription.remove();
+  }, [router, step, from, previousQuestion]));
+
   function continueFlow() {
-    if (step < 2) setStep(step + 1);
-    else router.replace('/matches');
+    if (!canContinue) return;
+    if (step < 2) router.setParams({ step: String(step + 1), location: undefined });
+    else router.dismissTo('/matches');
   }
 
   return (
-    <Screen bottomAction={
+    <Screen key={step} bottomAction={
       <Button disabled={!canContinue} onPress={continueFlow} icon={step === 2 ? 'sparkles-outline' : 'arrow-forward'}>
         {step === 2 ? 'Show my matches' : 'Continue'}
       </Button>
     }>
-      <View style={styles.nav}><FloatingBack /></View>
+      <View style={styles.nav}><FloatingBack onPress={previousQuestion} label={step > 0 ? 'Previous question' : params.from === 'matches' ? 'Back to matches' : 'Go back'} /></View>
       <Reveal>
         <HText variant="micro" color={colors.primary}>STEP {step + 1} OF 3</HText>
         <HText variant="title" style={styles.title}>{STEP_TITLES[step]}</HText>
@@ -73,20 +110,28 @@ export default function IntakeScreen() {
         <ProgressBar value={(step + 1) / 3} />
       </Reveal>
       {step === 0 && (
-        <View style={[styles.issueGrid, issueColumns === 1 && styles.issueGridSingle]}>
-          {issues.map((issue, index) => (
-            <View key={issue.value} style={[styles.issueTileWrap, issueColumns === 1 && styles.issueTileWrapSingle]}>
-              <Reveal index={index}>
-                <IssueTile icon={issue.icon} title={issue.title} accessibilityLabel={`${issue.title}. ${issue.description}`}
-                  selected={intake.issue === issue.value} onPress={() => setIntake({ issue: issue.value })} />
-              </Reveal>
-            </View>
-          ))}
+        <View>
+          <View style={[styles.issueGrid, issueColumns === 1 && styles.issueGridSingle]}>
+            {issues.map((issue, index) => (
+              <View key={issue.value} style={[styles.issueTileWrap, issueColumns === 1 && styles.issueTileWrapSingle]}>
+                <Reveal index={index}>
+                  <IssueTile icon={issue.icon} title={issue.title} accessibilityLabel={`${issue.title}. ${issue.description}`}
+                    selected={concerns.includes(issue.value)} onPress={() => setIntake(toggleConcern(intake, issue.value))} />
+                </Reveal>
+              </View>
+            ))}
+          </View>
+          {concerns.length > 0 && <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Primary housing concern">
+            <HText variant="bodyStrong">Which concern should we prioritize?</HText>
+            <HText variant="caption" color={colors.muted}>We’ll look for help with every selected concern. Your primary concern sorts first.</HText>
+            {issues.filter((issue) => concerns.includes(issue.value)).map((issue) => <OptionButton key={issue.value} title={issue.title}
+              accessibilityLabel={`Prioritize ${issue.title}`} selected={intake.issue === issue.value} onPress={() => setIntake({ issue: issue.value })} />)}
+          </View>}
         </View>
       )}
       {step === 1 && (
         <View style={styles.options}>
-          {urgencies.map((urgency, index) => (
+          {URGENCY_OPTIONS.map((urgency, index) => (
             <Reveal key={urgency.value} index={index}>
               <OptionButton title={urgency.title} description={urgency.description}
                 selected={intake.urgency === urgency.value} onPress={() => setIntake({ urgency: urgency.value })} />
@@ -120,7 +165,7 @@ export default function IntakeScreen() {
               <OptionButton title="I’m not sure" selected={intake.insideDallas === 'unsure'} onPress={() => setIntake({ insideDallas: 'unsure' })} />
             </View>
           )}
-          {intake.issue === 'rent_increase' && (
+          {concerns.includes('rent_increase') && (
             <Field label="Rent increase amount (optional)" keyboardType="decimal-pad" placeholder="$150"
               value={intake.rentIncreaseCents == null ? '' : String(intake.rentIncreaseCents / 100)} error={rentError}
               onChangeText={(value) => { const parsed = parseMoneyInput(value); setRentError(value.trim() ? parsed.error : undefined); setIntake({ rentIncreaseCents: parsed.cents ?? undefined }); }} />

@@ -1,3 +1,4 @@
+import { getConcerns } from './intake';
 import { NATIONAL_211 } from '../data/programs';
 import { getZipArea, isZipCode, servesLocation } from './serviceArea';
 import { IntakeProfile, IssueType, MatchResult, Program, ProgramStatus, ReferralFlow, ServiceType } from './types';
@@ -33,7 +34,7 @@ const SERVICE_REASONS: Record<ServiceType, string> = {
 
 export function getLocationQuestions(programs: Program[], intake: IntakeProfile) {
   const location = getZipArea(intake.zipCode);
-  const services = intake.issue ? ISSUE_SERVICES[intake.issue] : [];
+  const services = getConcerns(intake).flatMap((issue) => ISSUE_SERVICES[issue]);
   const relevantAreas = programs
     .filter((program) => program.serviceTypes.some((service) => services.includes(service)))
     .map((program) => program.serviceArea);
@@ -70,11 +71,15 @@ export function getLocationConfidence(programs: Program[], intake: IntakeProfile
 
 export function getProgramAvailability(program: Program, now = new Date()) {
   const daysSinceCheck = (now.getTime() - Date.parse(program.verifiedAt)) / 86_400_000;
-  const reopeningPassed = program.reopening && now.getTime() >= Date.parse(program.reopening.at);
-  const deadlinePassed = program.deadline && now.getTime() >= Date.parse(program.deadline.at);
+  const reopeningPassed = Boolean(program.reopening && now.getTime() >= Date.parse(program.reopening.at));
+  const deadlinePassed = Boolean(program.deadline && now.getTime() >= Date.parse(program.deadline.at));
+  // An old deadline must not close a newer announced intake window. Once that
+  // reopening arrives, ask the provider rather than assuming intake reopened.
+  const newerReopeningPassed = reopeningPassed && program.reopening && program.deadline &&
+    Date.parse(program.reopening.at) > Date.parse(program.deadline.at);
 
   let status = program.status;
-  if (status === 'open' && deadlinePassed) status = 'closed';
+  if (deadlinePassed && !newerReopeningPassed) status = 'closed';
   else if ((status === 'open' && daysSinceCheck >= 7) ||
     (status === 'closed' && (reopeningPassed || daysSinceCheck >= 30))) status = 'call_to_verify';
 
@@ -87,13 +92,22 @@ export function getProgramAvailability(program: Program, now = new Date()) {
     unknown: 'Availability not confirmed',
   };
 
+  // Keep the provider's published label verbatim, including its timezone. Do
+  // not reformat an instant into the device's timezone and change the deadline.
+  const deadline = program.deadline
+    ? `${deadlinePassed ? 'Published deadline passed' : 'Published deadline'}: ${program.deadline.label}`
+    : 'Deadline not published — ask provider.';
+  const reopening = reopeningPassed ? 'The announced reopening has passed. Confirm current intake.'
+    : program.reopening ? 'Announced reopening: ' + program.reopening.label : undefined;
+
   return {
     status,
     label: labels[status],
-    timing: deadlinePassed ? 'The published application deadline has passed.'
-      : program.deadline ? 'Apply by ' + program.deadline.label
-      : reopeningPassed ? 'The announced reopening has passed. Confirm current intake.'
-      : program.reopening ? 'Announced reopening: ' + program.reopening.label : undefined,
+    deadline,
+    deadlinePassed,
+    reopening,
+    reopeningPassed,
+    timing: [deadline, reopening].filter(Boolean).join(' '),
   };
 }
 
@@ -128,19 +142,28 @@ export function canOpenProviderDirections(program: Program) {
 
 export function getMatchResults(programs: Program[], intake: IntakeProfile, now = new Date(), national211: Program = NATIONAL_211) {
   const results: { actionable: MatchResult[]; later: MatchResult[]; referral?: Program } = { actionable: [], later: [] };
-  if (!isZipCode(intake.zipCode) || !intake.issue || !intake.urgency) return results;
+  const concerns = getConcerns(intake);
+  if (!isZipCode(intake.zipCode) || !concerns.length || !intake.urgency) return results;
 
-  const services = ISSUE_SERVICES[intake.issue];
-  const timeSensitive = intake.urgency === 'today' || intake.issue === 'shelter';
-  const needsHelpSoon = timeSensitive || intake.urgency === 'this_week';
+  const primary = intake.issue && concerns.includes(intake.issue) ? intake.issue : concerns[0];
+  const ordered = [primary, ...concerns.filter((issue) => issue !== primary)];
+  const timeSensitive = intake.urgency === 'today' || intake.urgency === 'within_3_days' || concerns.includes('shelter');
+  const needsHelpSoon = timeSensitive || intake.urgency === 'within_7_days';
+  const seen = new Set<string>();
   const ranked = programs.flatMap((program) => {
-    if (!servesLocation(program.serviceArea, intake)) return [];
-    const service = services.find((option) => program.serviceTypes.includes(option));
-    if (!service) return [];
+    if (seen.has(program.id) || !servesLocation(program.serviceArea, intake)) return [];
+    const matched = ordered.flatMap((concern) => {
+      const service = ISSUE_SERVICES[concern].find((option) => program.serviceTypes.includes(option));
+      return service ? [{ concern, service }] : [];
+    });
+    if (!matched.length) return [];
+    seen.add(program.id);
+    const { concern, service } = matched[0];
+    const services = ISSUE_SERVICES[concern];
 
     const status = getProgramAvailability(program, now).status;
     const later = status === 'closed' || status === 'waitlist' || (needsHelpSoon && program.kind === 'long_term');
-    const score = (services.length - services.indexOf(service)) * 3 +
+    const score = (concern === primary ? 100 : 0) + (services.length - services.indexOf(service)) * 3 +
       (status === 'open' ? 2 : 0) +
       (timeSensitive && program.immediate ? 3 : 0);
 
@@ -148,7 +171,7 @@ export function getMatchResults(programs: Program[], intake: IntakeProfile, now 
       later, score,
       match: {
         program,
-        matchedReasons: [SERVICE_REASONS[service], program.coverage],
+        matchedReasons: [...matched.map(({ concern, service }) => concerns.length === 1 ? SERVICE_REASONS[service] : `${issueLabel(concern)}: ${SERVICE_REASONS[service]}`), program.coverage],
         unknownReasons: program.eligibilityToConfirm ? [program.eligibilityToConfirm + ' to confirm'] : [],
       },
     }];

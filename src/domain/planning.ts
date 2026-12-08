@@ -1,18 +1,18 @@
 import { DocumentKind, DocumentRecord, PlanTask, Program } from './types';
 import { isDocumentReady } from './validation';
-
+import { dateForDueLabel, isTaskDate } from './planDates';
 export type DueDateOption = { dueAt: string | null; label: string };
-
 export function createPlanTasks(program: Program, now = new Date()): PlanTask[] {
   const documentTasks: PlanTask[] = program.requiredDocuments.map((kind, index) => ({
     id: `doc-${kind}`, title: `Prepare ${documentLabel(kind)}`, detail: 'Add a clear photo or mark your paper copy ready.', ...scheduleForLabel(index === 0 ? 'Today' : index === 1 ? 'Tomorrow' : 'This week', now), status: 'todo', source: 'document',
   }));
-  return [...documentTasks,
+  const tasks: PlanTask[] = [...documentTasks,
     { id: 'call-provider', title: program.phone ? 'Call the provider' : 'Check provider intake',
       detail: program.phone ? 'Use your personalized script and ask about current availability.' : program.nextStep,
       ...scheduleForLabel('Today', now), status: 'todo', source: program.phone ? 'call' : 'application' },
     { id: 'follow-up', title: 'Save the next step', detail: 'Write down the person, date, and what happens next.', ...scheduleForLabel('After your call', now), status: 'todo', source: 'follow_up' },
   ];
+  return tasks.map(({ dueAt: _legacyDueAt, ...task }) => ({ ...task, dueDate: _legacyDueAt ?? undefined }));
 }
 
 export function updatePlanTasks(program: Program, savedTasks: PlanTask[], now = new Date()): PlanTask[] {
@@ -43,8 +43,13 @@ export function reconcileDocumentTasks(program: Program, savedTasks: PlanTask[],
 
 export function migratePlanTasks(tasks: PlanTask[], now = new Date()): PlanTask[] {
   return tasks.map((task) => {
-    if (task.dueAt !== undefined) return { ...task, dueLabel: formatDueLabel(task.dueAt, now) };
-    return { ...task, ...scheduleForLabel(task.dueLabel, now) };
+    if (task.dueAt !== undefined) {
+      const dueDate = task.dueDate ?? task.dueAt ?? undefined;
+      return { ...task, dueLabel: task.dueDate && isTaskDate(task.dueDate) ? task.dueLabel : formatDueLabel(task.dueAt, now), dueDate };
+    }
+    const savedDate = task.dueDate && isTaskDate(task.dueDate) ? task.dueDate : dateForDueLabel(task.dueLabel.split(' · ')[0], now);
+    const schedule = scheduleForLabel(task.dueLabel.split(' · ')[0], now);
+    return { ...task, dueAt: savedDate ?? schedule.dueAt, dueLabel: task.dueDate && isTaskDate(task.dueDate) ? task.dueLabel : schedule.dueLabel, dueDate: savedDate };
   });
 }
 
@@ -80,7 +85,14 @@ export function formatDueLabel(dueAt: string | null | undefined, now = new Date(
 
 function mergeSavedTask(task: PlanTask, saved: PlanTask, now = new Date()): PlanTask {
   const migrated = migratePlanTasks([saved], now)[0];
-  return { ...task, status: migrated.status, dueAt: migrated.dueAt, dueLabel: migrated.dueLabel };
+  return {
+    ...task,
+    status: migrated.status,
+    dueAt: migrated.dueAt,
+    dueLabel: migrated.dueLabel,
+    dueDate: migrated.dueDate,
+    calendarExportedDate: migrated.calendarExportedDate,
+  };
 }
 
 function scheduleForLabel(label: string, now: Date): { dueAt: string | null; dueLabel: string } {
@@ -95,6 +107,14 @@ function addDays(value: Date, days: number): Date { const next = new Date(value)
 function toISODate(value: Date): string { return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`; }
 function formatMonthDay(value: Date): string { return value.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
 
+export function setTaskDate(tasks: PlanTask[], taskId: string, dueDate: string): PlanTask[] {
+  if (!isTaskDate(dueDate)) throw new Error('Enter a real date as YYYY-MM-DD.');
+  return tasks.map((task) => task.id === taskId ? { ...task, dueDate, dueLabel: 'Scheduled' } : task);
+}
+
+export function markDocumentTaskDone(tasks: PlanTask[], kind: DocumentKind): PlanTask[] {
+  return tasks.map((task) => task.id === `doc-${kind}` ? { ...task, status: 'done' } : task);
+}
 function documentLabel(kind: DocumentKind): string {
   return { photo_id: 'Photo ID', lease_or_rent_notice: 'lease or rent notice', income_proof: 'income proof', rent_increase_notice: 'rent increase notice' }[kind];
 }

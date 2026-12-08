@@ -55,7 +55,7 @@ function StartOption({ feature, primary = false, hasPlan = false, onPress }: { f
       <View style={[styles.optionIcon, { backgroundColor: palette.iconBackground, borderColor: palette.border }]}><Ionicons accessible={false} aria-hidden name={feature.id === 'call' ? 'clipboard-outline' : feature.icon} size={20} color={palette.icon} /></View>
       <View style={[styles.optionArrow, { backgroundColor: palette.iconBackground }]}><Ionicons accessible={false} aria-hidden name="arrow-forward" size={16} color={palette.icon} /></View>
     </View>
-    <HText variant="headline" numberOfLines={2}>{title}</HText>
+    <HText variant="headline">{title}</HText>
   </Pressable>;
 }
 

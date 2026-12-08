@@ -1,5 +1,5 @@
 export type IssueType = 'rent_increase' | 'eviction' | 'utilities' | 'homeless' | 'shelter' | 'moving' | 'legal' | 'domestic_violence' | 'disability' | 'veteran' | 'youth' | 'general';
-export type Urgency = 'today' | 'this_week' | 'this_month' | 'planning';
+export type Urgency = 'today' | 'within_3_days' | 'within_7_days' | 'within_30_days' | 'planning';
 export type ProgramStatus = 'open' | 'waitlist' | 'closed' | 'referral_required' | 'call_to_verify' | 'unknown';
 export type ProgramCategory = 'rent' | 'utilities' | 'shelter' | 'legal' | 'housing' | 'moving' | 'general';
 export type ReferralFlow = 'outbound_navigation' | 'inbound_prerequisite' | 'unknown';
@@ -23,7 +23,10 @@ export type ServiceArea =
 export type ServiceType = ProgramCategory | 'safety' | 'accessible' | 'veteran' | 'youth';
 
 export type IntakeProfile = {
+  /** Primary concern; must be one of issues when concerns are selected. */
   issue: IssueType | null;
+  /** Optional only for compatibility with legacy single-concern callers. */
+  issues?: IssueType[];
   urgency: Urgency | null;
   zipCode: string;
   county?: County | 'unsure';
@@ -42,6 +45,8 @@ export type Program = {
   documentNote?: string;
   nextStep: string;
   immediate?: boolean;
+  // `at` is an ISO timestamp with an explicit timezone for comparisons; `label`
+  // preserves the provider's published date/time wording for display.
   reopening?: { at: string; label: string };
   deadline?: { at: string; label: string };
 };
@@ -62,7 +67,7 @@ export type ComparisonPoint = { month: number; stayCents: number; moveCents: num
 export type ComparisonResult = { horizonMonths: 3 | 12; stayTotalCents: number; moveTotalCents: number; breakEvenMonth: number | null; verdict: ComparisonVerdict; isReady: boolean; timingAssumption: string; points: ComparisonPoint[]; warnings: string[] };
 export type DocumentRecord = { kind: DocumentKind; state: DocumentUploadState; name?: string; mimeType?: string; sizeBytes?: number; localUri?: string; remotePath?: string; storageMode?: 'local_cache' | 'supabase_private'; updatedAt?: string; errorMessage?: string; paperReady?: boolean };
 export type CallNote = { programId: string; contactPerson: string; callDate: string; outcome: string; nextStep: string; updatedAt: string };
-export type PlanTask = { id: string; title: string; detail: string; dueLabel: string; dueAt?: string | null; status: TaskStatus; source: 'document' | 'call' | 'application' | 'follow_up' };
+export type PlanTask = { id: string; title: string; detail: string; dueLabel: string; dueAt?: string | null; dueDate?: string; calendarExportedDate?: string; status: TaskStatus; source: 'document' | 'call' | 'application' | 'follow_up' };
 
 export const DOCUMENT_LABELS: Record<DocumentKind, string> = {
   photo_id: 'Photo ID', lease_or_rent_notice: 'Lease or rent notice', income_proof: 'Income proof', rent_increase_notice: 'Rent increase notice',

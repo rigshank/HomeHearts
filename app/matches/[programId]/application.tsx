@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { File } from 'expo-file-system';
 import { Button, Card, FloatingBack, HText, Pill, Reveal, Screen, SectionHeading } from '../../../src/components/ui';
@@ -11,6 +11,7 @@ import { pickAndStageDocument, removeStagedDocument } from '../../../src/data/up
 import { reconcileDocumentTasks } from '../../../src/domain/planning';
 import { isDocumentReady } from '../../../src/domain/validation';
 import { useHomeHeartsStore } from '../../../src/state/useHomeHeartsStore';
+import { ProgramRecovery } from '../../../src/components/programRecovery';
 import { VisualMark } from '../../../src/components/visuals';
 
 export default function ApplicationPrepScreen() {
@@ -19,25 +20,37 @@ export default function ApplicationPrepScreen() {
   const allPrograms = useCatalogStore((state) => state.allPrograms);
   const program = allPrograms.find((item) => item.id === programId);
   const documents = useHomeHeartsStore((state) => state.documents);
-  const planTasks = useHomeHeartsStore((state) => state.planTasks);
   const upsertDocument = useHomeHeartsStore((state) => state.upsertDocument);
   const setPlanTasks = useHomeHeartsStore((state) => state.setPlanTasks);
-  const setSavedPlanProgram = useHomeHeartsStore((state) => state.setSavedPlanProgram);
+  const startPlan = useHomeHeartsStore((state) => state.startPlan);
   const savedPlanProgramId = useHomeHeartsStore((state) => state.savedPlanProgramId);
   const removeDocument = useHomeHeartsStore((state) => state.removeDocument);
   const setDocumentPaperReady = useHomeHeartsStore((state) => state.setDocumentPaperReady);
   const [busyKind, setBusyKind] = useState<DocumentKind | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!program) return;
-    const currentTasks = savedPlanProgramId === program.id ? planTasks : [];
-    const nextTasks = reconcileDocumentTasks(program, currentTasks, documents);
-    if (savedPlanProgramId !== program.id) setSavedPlanProgram(program.id);
-    if (JSON.stringify(nextTasks) !== JSON.stringify(planTasks)) setPlanTasks(nextTasks);
-  }, [program, savedPlanProgramId, planTasks, documents, setPlanTasks, setSavedPlanProgram]);
-  if (!program) return <Screen><FloatingBack /><HText variant="title">Program unavailable.</HText></Screen>;
+  const [planError, setPlanError] = useState<string | null>(null);
+  const currentProgram = allPrograms.find((item) => item.id === savedPlanProgramId);
+  if (!program) return <ProgramRecovery />;
+  if (savedPlanProgramId !== program.id) return <Screen contentStyle={{ gap: spacing.md }}>
+    <FloatingBack fallback="/matches" />
+    <HText variant="title">{savedPlanProgramId ? 'Replace your saved plan?' : 'Start your plan'}</HText>
+    <HText variant="bodyStrong">{program.name}</HText>
+    <HText color={colors.muted}>{savedPlanProgramId
+      ? `Your current checklist is for ${currentProgram?.name ?? 'an unavailable provider'}. HomeHearts saves one plan at a time. Replacing it resets completed/skipped steps, task dates and calendar export history. Your documents stay on this device. Events already imported into your calendar must be edited or removed there.`
+      : 'Create a checklist for this provider. Your documents will stay on this device; nothing is submitted.'}</HText>
+    {planError && <HText accessibilityLiveRegion="polite" aria-live="polite" color={colors.danger}>{planError}</HText>}
+    <Button onPress={() => {
+      const latest = useCatalogStore.getState().allPrograms.find((item) => item.id === program.id);
+      if (!latest) { setPlanError('This provider is no longer available. Return to matches or retry after refreshing the provider list.'); return; }
+      const result = startPlan(latest, savedPlanProgramId);
+      setPlanError(result.ok ? null : result.error);
+    }}>{planError ? 'Retry starting plan' : savedPlanProgramId ? 'Replace plan and continue' : 'Start plan'}</Button>
+    {savedPlanProgramId && <Button variant="secondary" onPress={() => router.replace('/plan')}>Keep current plan</Button>}
+    <Button variant="ghost" onPress={() => router.replace('/matches')}>Return to matches</Button>
+  </Screen>;
   const syncPlan = (nextDocuments: Partial<Record<DocumentKind, DocumentRecord>>) => {
-    setPlanTasks(reconcileDocumentTasks(program, useHomeHeartsStore.getState().planTasks, nextDocuments));
+    const currentTasks = useHomeHeartsStore.getState().planTasks;
+    setPlanTasks(program.id, reconcileDocumentTasks(program, currentTasks, nextDocuments));
   };
   const addDocument = async (kind: DocumentKind) => { setBusyKind(kind); setUploadError(null); try { const record = await pickAndStageDocument(kind); if (record) { const previous = documents[kind]; if (previous) { try { await removeStagedDocument(previous); } catch (error) { setUploadError(error instanceof Error ? error.message : 'The previous file could not be removed.'); } } const nextRecord = { ...record, paperReady: previous?.paperReady }; const nextDocuments = { ...documents, [kind]: nextRecord }; upsertDocument(nextRecord); syncPlan(nextDocuments); } } catch (error) { setUploadError(error instanceof Error ? error.message : 'The file could not be added. Please try again.'); } finally { setBusyKind(null); } };
   const removeDocumentFile = async (kind: DocumentKind) => { const record = documents[kind]; if (!record) return; setBusyKind(kind); setUploadError(null); try { await removeStagedDocument(record); if (record.paperReady) { const nextRecord: DocumentRecord = { kind, state: 'missing', paperReady: true, updatedAt: new Date().toISOString() }; const nextDocuments = { ...documents, [kind]: nextRecord }; upsertDocument(nextRecord); syncPlan(nextDocuments); } else { const nextDocuments = { ...documents }; delete nextDocuments[kind]; removeDocument(kind); syncPlan(nextDocuments); } } catch (error) { setUploadError(error instanceof Error ? error.message : 'The file could not be removed.'); } finally { setBusyKind(null); } };
@@ -78,6 +91,6 @@ function DocumentRow({ kind, record, busy, onAdd, onPreview, onRemove, onPaperRe
   return <Card style={styles.documentCard}><View style={[styles.documentIcon, (uploaded || paperReady) && styles.documentIconDone]}><Ionicons name={uploaded || paperReady ? 'checkmark' : 'document-text-outline'} size={21} color={uploaded || paperReady ? colors.success : colors.primary} /></View><View style={styles.documentCopy}><HText variant="bodyStrong">{DOCUMENT_LABELS[kind]}</HText><HText variant="caption" color={colors.muted}>{uploaded ? `${record?.name} · ${formatBytes(record?.sizeBytes)}` : DOCUMENT_HINTS[kind].split('.')[0]}</HText><HText variant="micro" color={uploaded || paperReady ? colors.success : colors.muted}>{uploaded && paperReady ? 'FILE + PAPER READY' : uploaded ? 'FILE READY' : paperReady ? 'PAPER COPY READY' : 'ADD FILE OR PAPER COPY'}</HText></View><View style={styles.documentActions}>{uploaded && <><Button variant="ghost" onPress={onPreview} disabled={busy} style={styles.smallButton}>Preview</Button><Button variant="ghost" onPress={onAdd} disabled={busy} style={styles.smallButton}>Replace</Button><Button variant="ghost" icon="trash-outline" accessibilityLabel={`Remove ${DOCUMENT_LABELS[kind]}`} onPress={onRemove} disabled={busy} style={styles.trashButton} /></>}{!uploaded && <Button variant="secondary" onPress={onAdd} disabled={busy} style={styles.smallButton}>{busy ? 'Adding…' : 'Add file'}</Button>}<Button variant={paperReady ? 'secondary' : 'ghost'} onPress={onPaperReady} disabled={busy} style={styles.paperButton}>{paperReady ? 'Paper ready' : 'Mark paper ready'}</Button></View></Card>;
 }
 function formatBytes(value?: number) { if (!value) return 'Size unknown'; if (value < 1024 * 1024) return `${Math.max(1, Math.round(value / 1024))} KB`; return `${(value / 1024 / 1024).toFixed(1)} MB`; }
-const styles = StyleSheet.create({ nav: { marginBottom: spacing.lg }, titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm }, titleCopy: { flex: 1, gap: 2 }, title: { marginTop: spacing.xs, marginBottom: spacing.sm }, safety: { marginTop: spacing.xl, flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }, safetyCopy: { flex: 1, gap: 3 }, errorCard: { marginTop: spacing.md, flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }, documentCard: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, marginBottom: spacing.sm, padding: spacing.md }, documentIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }, documentIconDone: { backgroundColor: colors.successSoft }, documentCopy: { flex: 1, minWidth: 0, gap: 2 }, documentActions: { alignItems: 'flex-end', gap: 2, maxWidth: 108 }, addButton: { minHeight: 44, paddingHorizontal: spacing.sm }, smallButton: { minHeight: 44, paddingHorizontal: spacing.xs }, paperButton: { minHeight: 44, paddingHorizontal: spacing.xs }, trashButton: { minHeight: 44, paddingHorizontal: spacing.xs }, bottomActions: { gap: spacing.xs },
+const styles = StyleSheet.create({ nav: { marginBottom: spacing.lg }, titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm }, titleCopy: { flex: 1, minWidth: 0, gap: 2 }, title: { marginTop: spacing.xs, marginBottom: spacing.sm }, safety: { marginTop: spacing.xl, flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }, safetyCopy: { flex: 1, minWidth: 0, gap: 3 }, errorCard: { marginTop: spacing.md, flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }, documentCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm, padding: spacing.md }, documentIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }, documentIconDone: { backgroundColor: colors.successSoft }, documentCopy: { flex: 1, minWidth: 0, gap: 2 }, documentActions: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }, addButton: { minHeight: 44, paddingHorizontal: spacing.sm }, smallButton: { minHeight: 44, paddingHorizontal: spacing.xs }, paperButton: { minHeight: 44, paddingHorizontal: spacing.xs }, trashButton: { minHeight: 44, paddingHorizontal: spacing.xs }, bottomActions: { gap: spacing.xs },
 });
 
